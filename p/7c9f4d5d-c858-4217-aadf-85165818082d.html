@@ -1,0 +1,246 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>The most common Kubernetes diagram puts the control plane on top like a boss. That picture is the most misleading thing a beginner will see. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>The most common Kubernetes diagram puts the control plane on top like a boss. That picture is the most misleading thing a beginner will see.</h1>
+    <div class="caption">The most popular Kubernetes diagram is the most misleading one. It puts the control plane on top like a boss.
+In Part 3 of k8s-from-zero, we flip it: the control plane is the planner, and worker nodes are where your Pods actually run. Live kubectl commands included.
+Takeaway: the control plane decides where work goes, and the nodes carry it out.
+Which half do you picture as the boss? Comment DIAGRAM below.
+—
+@k8s.simplified · Learn Kubernetes one part at a time.
+
+"The most common Kubernetes diagram puts the control plane on top, like a boss. That picture is the most misleading thing you will see as a beginner. Here is the answer first. A cluster is a control plane that makes decisions, plus worker nodes that run your Pods. Read that sentence again, because the rest of this video unpacks it. Decisions on one side, running work on the other. I'll argue that the boss picture hides what each half actually does, so we will redraw it step by step. Picture the diagram you probably saw first: a big box at the top, little boxes underneath, and arrows pointing down like orders from a manager. That layout suggests the top box is the important one. For a beginner, it makes the nodes look like afterthoughts. Flip the picture. The nodes are where your containers actually run, so that is where the work happens. The control plane is a planner beside them. Keep that flip in mind. It is a mental model, not a rule about layout, and it will save you confusion later. Start with the planner. The control plane manages the overall state of the cluster. It knows what should be happening everywhere. When you ask for something, your request lands on the control plane. It does not run your app. It records the request. That record is called the desired state. It is the version of the plan that the whole cluster agrees on. Think of a restaurant manager with a whiteboard. The whiteboard is not food. It is the list of what must be cooked. The planner also looks for work that has no home yet. A Pod waiting for a node is like a guest waiting for a table. Each waiting Pod gets matched with a suitable node. Watch the waiting ones find seats, based on how much room each node has. The planner does not cook. Even when it places a Pod, the node is the one that runs it. The control plane only picks the seat. Each part of the planner gets its own careful look later in this series. For now, remember the job: decide and record. Now the workers. A node is a machine, real or virtual, with some processing power and memory. Its job is to run Pods. Each node reports its status back to the control plane. That way the planner knows which nodes are healthy and which have room. Every node has limits. As Pods land on it, its free room shrinks, and the planner uses those numbers to decide where the next Pod fits. A cluster can have one node or hundreds. The shape stays the same. Only the number of workers changes. One caution: a node is not the cluster. A node is one worker. The cluster is the planner plus the whole team of workers. So the rule is simple. The control plane decides, and the nodes carry out those decisions. Let's watch the split in a live cluster. I already have a throwaway one running. Setting one up is covered later in this series. First, ask the planner which machines have joined. Each row in this list is one machine in the cluster. Some rows may show a control-plane role. That marks the planner side, and the other rows are workers doing the running. Now I'll make a wish: three copies of a small web server. I describe what I want, and I leave the machine choice out. Now I'll change the plan from three copies to five. The count goes up, and the planner adds two more. Check the result. The planner compared my new number with what existed, saw two copies missing, and placed two new ones. Notice what I did not do. I did not pick a node, and I did not start a container by hand. That is the what-not-where idea. You describe the outcome, and the planner works out the placement. The nodes did the running. The planner did the choosing and the bookkeeping. This is the handoff in one line. The planner writes the decision down, and the workers make it real. Now the part that makes a cluster feel alive. The control plane keeps comparing the plan with reality, again and again. If the plan says five and reality shows four, it closes the gap. It never assumes the last check is still true. Here is that loop in motion. A copy stops. The planner sees one fewer than you asked for, and a fresh Pod appears on a node. The nodes did the restarting, and the planner did the noticing. Neither side guessed what the other was doing. This loop is why you describe the end state, not the steps. You do not script the repair. The loop does it for you. A cluster is a running argument between the plan and the machines, settled again and again. So when something seems off, ask which half is involved. Is the planner out of the picture, or are the workers missing? That single question will make your future troubleshooting much calmer. Trap one: thinking your app runs on the control plane. It runs on the nodes. Trap two: thinking every cluster needs separate machines for each half. A small learning cluster can run both on one machine. Trap three: thinking you choose the node. Usually you describe the Pods you want, and the planner chooses. Trap four: treating the boss diagram as a law. It is one picture, and a flipped picture can help you understand it faster. Quick recap. A cluster is a control plane that makes decisions, plus worker nodes that run your Pods. The control plane holds the plan, compares it with reality, and chooses where work goes. The nodes run containers and report back. If you can say the cluster sentence without looking, you have the foundation for everything else in this series. Check the pinned post for the one-line recap card, then comment the word DIAGRAM and tell me which picture confused you most. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
