@@ -1,0 +1,298 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I ran kubectl delete on what I thought was my test cluster. It was production. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">war_story</div>
+    <h1>I ran kubectl delete on what I thought was my test cluster. It was production.</h1>
+    <div class="caption">I ran kubectl delete on what I thought was my test cluster. It was production.
+
+Two clusters, one terminal, and nothing on screen telling me which was which. If you are learning kubectl and Kubernetes contexts, this is the mistake that teaches you fastest, and the most expensive way to learn it.
+
+Takeaway: run kubectl config current-context before anything that changes or deletes, and put the context name in your shell prompt so you cannot miss it.
+
+Save this for your next late-night deploy. Comment 'CONTEXT' and I will send you my prompt setup. What is the worst thing you have run against the wrong cluster?
+
+—
+@k8s.simplified · Kubernetes, simplified. One lesson a day.
+
+"I typed one delete command on what I thought was my test cluster. It was production. I had two clusters, test and prod, in the same terminal. Nothing on my screen told me which one I was talking to. I ran a delete on the payments namespace. In test, that is routine cleanup. In production, it wipes every pod, service, and config inside it. Pods started terminating one after another. Twelve running, then eight, then three, then zero. Checkout stopped taking payments while I just stared at the screen. The cause was boring. My terminal was pointed at production the whole time, and one tiny command would have told me. So rule one: run that check before anything that changes or deletes. Rule two: put the context name in your shell prompt, so it is on screen for every command you type. Then go one step further. Make production show up in red. Your eyes catch color long before they read words, and that is what saves you at the end of a long day. The rule is simple: check the context before you change anything. Comment 'CONTEXT' and I will send you my prompt setup. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>CONTEXT</h2><div class="guide"><p>In this guide, you will learn how Kubernetes contexts work, how to switch between multiple clusters safely, and how to display your active context directly inside your shell prompt. When you work with both staging and production clusters, relying on memory is a guaranteed way to cause an outage. Setting up visual cluster awareness in your terminal prevents accidental destructive commands before they happen.</p>
+<h3>Why this matters</h3>
+<p>A <strong>context</strong> in Kubernetes combines a cluster, a user credential, and a default namespace into a single label inside your <code>~/.kube/config</code> file. When you type <code>kubectl delete</code>, <code>kubectl</code> sends that command to whatever context is currently active in that file, regardless of what directory you are in or what task you thought you were doing. If you manage multiple environments in one terminal, an invisible context will eventually lead to running staging cleanup scripts on your live production infrastructure.</p>
+<h3>Step 1: Check your active context</h3>
+<p>Before running any command that alters or deletes resources, check which cluster your terminal is communicating with. Running <code>kubectl config current-context</code> prints only the name of the currently active context so you can verify your target environment instantly.</p>
+<pre data-lang="bash"><code>kubectl config current-context</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>docker-desktop</code></pre>
+<h3>Step 2: List all configured contexts</h3>
+<p>To see all the clusters and users configured on your machine, list the contexts stored in your kubeconfig. The output marks your active cluster with an asterisk (<code>*</code>) in the first column, showing the context name, cluster name, authentication user, and assigned namespace.</p>
+<pre data-lang="bash"><code>kubectl config get-contexts</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>CURRENT   NAME             CLUSTER          AUTHINFO         NAMESPACE
+*         docker-desktop   docker-desktop   docker-desktop   default
+          minikube         minikube         minikube         default
+          prod-cluster     prod-cluster     prod-admin       payments</code></pre>
+<h3>Step 3: Switch between clusters safely</h3>
+<p>To switch your active target, use the <code>use-context</code> command followed by the exact name of the context you want to target. This updates the <code>current-context</code> field in your <code>~/.kube/config</code> file, directing all future <code>kubectl</code> commands to that specific cluster until changed again.</p>
+<pre data-lang="bash"><code>kubectl config use-context minikube</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Switched to context "minikube".</code></pre>
+<h3>Step 4: Use a per-command context override for destructive actions</h3>
+<p>When you need to run high-risk operations such as <code>kubectl delete</code>, do not rely solely on your global context setting. Pass the <code>--context</code> flag explicitly in the command to guarantee that <code>kubectl</code> executes against the intended cluster, even if your global context points elsewhere.</p>
+<pre data-lang="bash"><code>kubectl delete deployment web --namespace demo --context minikube</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>deployment.apps "web" deleted</code></pre>
+<h3>Step 5: Add the active context to your Bash prompt</h3>
+<p>To prevent mistakes, display your active Kubernetes context directly in your terminal prompt (<code>PS1</code>). Add a helper function to your <code>~/.bashrc</code> file that retrieves the short context name, checks if the word <code>prod</code> appears in it, and colors production contexts bright red while leaving test clusters in cyan.</p>
+<pre data-lang="bash"><code>cat &lt;&lt; 'EOF' &gt;&gt; ~/.bashrc
+
+k8s_prompt() {
+  local ctx=$(kubectl config current-context 2&gt;/dev/null)
+  if [ -n "$ctx" ]; then
+    if [[ "$ctx" =~ prod ]]; then
+      echo -e " \[\033[1;31m\]($ctx)\[\033[0m\]"
+    else
+      echo -e " \[\033[1;36m\]($ctx)\[\033[0m\]"
+    fi
+  fi
+}
+export PS1="\u@\h:\w\$(k8s_prompt)\$ "
+EOF
+source ~/.bashrc</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>user@workstation:~$ </code></pre>
+<h3>Common mistakes</h3>
+<ul><li>Running commands without verifying context: The user assumes the terminal is on test, runs <code>kubectl delete namespace demo</code>, and destroys production workloads. Fix: Run <code>kubectl config current-context</code> or check your prompt before executing destructive commands.</li><li>Shared shell sessions with divergent expectations: The user switches contexts in one terminal window, forgetting that <code>kubectl config use-context</code> modifies the global <code>~/.kube/config</code> file shared across all open terminal tabs. Fix: Use tools like <code>kubectx</code> with shell-specific configs, or set the <code>KUBECONFIG</code> environment variable separately in each window.</li><li>Hardcoding cluster names incorrectly: The user runs <code>kubectl config use-context production</code> when the context is actually named <code>prod-cluster</code>. Symptom: <code>error: no context exists with the name: "production"</code>. Fix: Run <code>kubectl config get-contexts</code> to copy the exact string from the <code>NAME</code> column.</li><li>Slow prompts due to API lag: The user puts a raw <code>kubectl cluster-info</code> or remote API call into their prompt setup, causing the terminal to freeze every time they hit enter. Fix: Only query local config settings using <code>kubectl config current-context</code>, which reads directly from disk without network calls.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Check your target cluster with <code>kubectl config current-context</code> before running any destructive commands.</li><li>View all available clusters and find the active context using <code>kubectl config get-contexts</code>.</li><li>Change your active cluster explicitly with <code>kubectl config use-context &lt;context-name&gt;</code>.</li><li>Safeguard critical operations by providing the <code>--context</code> flag directly on sensitive commands.</li><li>Inject the current context into your shell prompt with color-coding to spot production environments immediately.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
