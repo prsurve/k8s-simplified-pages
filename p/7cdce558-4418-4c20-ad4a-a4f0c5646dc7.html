@@ -1,0 +1,332 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>My pod restarted every few minutes and the logs showed nothing wrong. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">war_story</div>
+    <h1>My pod restarted every few minutes and the logs showed nothing wrong.</h1>
+    <div class="caption">My pod restarted every few minutes and the logs showed nothing wrong.
+
+If your Kubernetes pod keeps restarting and the logs look clean, it may be OOMKilled. Run kubectl describe pod, find Last State, and look for OOMKilled with exit code 137. That means the container hit its memory limit and got killed before it could log anything.
+
+Takeaway: check kubectl top pod for real memory usage before you raise the limit.
+
+Comment 'OOM' if you've been burned by this one. What was your worst silent restart bug?
+
+—
+@k8s.simplified · Kubernetes without the confusion
+
+"My pod kept restarting every few minutes, and the logs looked completely normal. I lost an entire afternoon to this. Here is the trap. When a container dies, everyone checks the logs first. But some deaths never get the chance to write a last word. Look at the restarts column. The number keeps going up, but the pod is always running again by the time you look. Now check the logs. Clean. No error, no stack trace, nothing at all. That silence is the clue. Run kubectl describe pod and scroll down to Last State. There it is. Terminated, reason O O M Killed, exit code one thirty seven. My memory limit was too low. The app grew past it, Kubernetes killed the container with no warning, and started a fresh one. Restart count plus one. Then it all repeats. Before you raise the limit, check what the pod really uses with kubectl top pod. Guessing a bigger number just hides the problem. The rule: read Last State before you touch the limit. Comment OOM and tell me your worst restart story. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>OOM</h2><div class="guide"><p>By the end of this guide you will be able to prove that a silently restarting pod was killed for running out of memory, measure what it really uses, and set a sane limit. This matters because an OOM kill leaves no error in the logs, so people waste hours reading clean output while the real cause sits in one field of <code>kubectl describe</code>.</p>
+<h3>Why this matters</h3>
+<p>When a container dies from a crash, the app usually logs a stack trace first. An out-of-memory kill is different. The Linux kernel ends the process instantly with SIGKILL, so the app never gets to write a last word. Kubernetes then starts a new container and the <strong>restart count</strong> goes up by one.</p>
+<p>The result is a pod that looks healthy, has clean logs, and still restarts every few minutes. The fix starts with knowing where to look, and that is <strong>Last State</strong>, not the logs.</p>
+<h3>Step 1: Reproduce the problem in a demo namespace</h3>
+<p>First we need a pod that gets OOMKilled, so you can see the symptoms safely. This deployment runs a tiny memory-hungry process with a 64Mi limit. It allocates memory until the kernel kills it.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl apply -n demo -f - &lt;&lt;'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: polinux/stress
+        command: ["stress"]
+        args: ["--vm", "1", "--vm-bytes", "150M", "--vm-hang", "1"]
+        resources:
+          requests:
+            memory: "32Mi"
+          limits:
+            memory: "64Mi"
+EOF</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>namespace/demo created
+deployment.apps/web created</code></pre>
+<p>The image is <code>polinux/stress</code> rather than <code>nginx:1.27</code> because nginx would not use enough memory to hit the limit. The deployment name <code>web</code> and namespace <code>demo</code> stay the same.</p>
+<h3>Step 2: Watch the restart count climb</h3>
+<p>Look at the pod's <strong>RESTARTS</strong> column. The point is to notice the pattern: the number rises, yet the pod is usually back in <code>Running</code> by the time you look.</p>
+<pre data-lang="bash"><code>kubectl get pods -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>NAME                   READY   STATUS      RESTARTS      AGE
+web-6d8f7c9b5d-x2k4q   0/1     OOMKilled   3 (41s ago)   2m</code></pre>
+<p>You may catch it as <code>Running</code>, <code>OOMKilled</code> or <code>CrashLoopBackOff</code> depending on timing. Any of these with a rising restart count is your cue to keep digging.</p>
+<h3>Step 3: Check the logs and notice the silence</h3>
+<p>Most people check logs first, so do it, but read the result correctly. Use <code>--previous</code> to see the logs of the container that died.</p>
+<pre data-lang="bash"><code>kubectl logs -n demo deploy/web --previous</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>stress: info: [1] dispatching hogs: 0 cpu, 0 io, 1 vm, 0 hdd</code></pre>
+<p>There is no error and no stack trace. Your own app would likely print even less. <strong>That silence is the clue.</strong> The process was killed from outside, so it could not report anything.</p>
+<h3>Step 4: Read Last State to confirm OOMKilled</h3>
+<p>Now ask Kubernetes why the container died. Run <code>describe</code> and scroll to the <code>Last State</code> block under the container.</p>
+<pre data-lang="bash"><code>kubectl describe pod -n demo -l app=web | grep -A 8 "Last State"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+      Started:      Tue, 08 Dec 2026 10:12:03 +0000
+      Finished:     Tue, 08 Dec 2026 10:12:04 +0000
+    Ready:          False
+    Restart Count:  4</code></pre>
+<p><code>OOMKilled</code> with exit code <strong>137</strong> is the proof. 137 is 128 plus 9, meaning the process received SIGKILL. The container went past its memory limit and was killed.</p>
+<h3>Step 5: Measure real usage before touching the limit</h3>
+<p>Do not just double the number. Check what the pod actually uses, so the new limit is based on data. This needs metrics-server installed in the cluster.</p>
+<pre data-lang="bash"><code>kubectl top pod -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>NAME                   CPU(cores)   MEMORY(bytes)
+web-6d8f7c9b5d-x2k4q   98m          63Mi</code></pre>
+<p>A reading pinned near the limit confirms the squeeze. A pod that is killed quickly may show only a short window of data, so watch it a few times. If usage keeps climbing with no ceiling, you likely have a memory leak, and a higher limit only delays the kill.</p>
+<h3>Step 6: Set a limit based on what you measured</h3>
+<p>If the app legitimately needs more memory, raise the limit with some headroom above the observed peak. Set the request near typical usage.</p>
+<pre data-lang="bash"><code>kubectl set resources deployment/web -n demo \
+  --requests=memory=128Mi --limits=memory=256Mi
+kubectl rollout status deployment/web -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>deployment.apps/web resource requirements updated
+Waiting for deployment "web" rollout to finish: 1 old replicas are pending termination...
+deployment "web" successfully rolled out</code></pre>
+<p>Note that this demo process asks for 150M, so 256Mi lets it run. In a real app, if usage still grows without stopping, fix the leak instead of raising the limit again.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Trusting the logs alone.</strong> Symptom: clean logs while the restart count keeps rising. Fix: run <code>kubectl describe pod</code> and read <code>Last State</code> before anything else.</li><li><strong>Doubling the limit blindly.</strong> Symptom: the restarts slow down but never stop. Fix: measure with <code>kubectl top pod</code> and size the limit from real peak usage.</li><li><strong>Forgetting <code>--previous</code>.</strong> Symptom: you see logs from the fresh container, which has barely started. Fix: add <code>--previous</code> to see the container that died.</li><li><strong>Ignoring leaks.</strong> Symptom: memory climbs steadily until each kill, however high the limit. Fix: profile the application, because the limit is not the bug.</li><li><strong>Confusing requests and limits.</strong> Symptom: the pod schedules fine but still gets killed. Fix: remember that the <strong>limit</strong> is what triggers the OOM kill, while the request only guides scheduling.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Create the <code>web</code> deployment in the <code>demo</code> namespace with a low memory limit.</li><li>Run <code>kubectl get pods -n demo</code> and watch the restart count rise.</li><li>Run <code>kubectl logs --previous</code> and notice the clean, silent output.</li><li>Run <code>kubectl describe pod</code> and find <code>OOMKilled</code> with exit code 137 in Last State.</li><li>Run <code>kubectl top pod</code> to see real memory usage.</li><li>Set the limit from measured data with <code>kubectl set resources</code>, and hunt leaks if usage never levels off.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
