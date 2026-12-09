@@ -1,0 +1,306 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Kubernetes does not run your containers. Three programs on every node do, and the control plane is not one of them. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>Kubernetes does not run your containers. Three programs on every node do, and the control plane is not one of them.</h1>
+    <div class="caption">Kubernetes does not run your containers. Three programs on every node do, and most beginners never learn their names.
+
+The kubelet, kube-proxy and the container runtime each have one job. The kubelet runs the Pods assigned to its node, kube-proxy handles Service networking, and the runtime starts the containers.
+
+In this Part 5 deep dive we check all three on a live cluster, using kubectl and a few node commands.
+
+Takeaway: the control plane decides, the node does the work.
+
+Which of the three did you think was in charge? Tell me below.
+
+—
+@k8s.simplified · Kubernetes, one lesson at a time.
+
+"Kubernetes does not run your containers. Three programs on every node do, and the control plane is not one of them. Most beginner diagrams draw a cluster as one big box. That picture hides the part that actually does the work. Today you will meet the three programs, learn what each one does, and check them on a live cluster. Here is the answer up front. The kubelet runs the Pods assigned to its node. kube-proxy handles Service networking, and the container runtime is the piece that actually starts the containers. Start with the word node. A node is one machine in the cluster, either a laptop style computer or a cloud server. Some nodes run the control plane. Others are workers, and workers are where your application Pods land. A Pod is the smallest unit Kubernetes schedules, one or more containers that share an address. The control plane picks a node for each Pod. But it never walks onto that machine to start anything. So something on the node has to do the work. That something is the trio we are covering today. Meet the kubelet. It is the local manager of one node, and it stays running all the time. It watches the API server and looks for Pods that were assigned to its own node name. Watch the Pod card leave the control plane and land on the matching node box. Once the Pod arrives, the kubelet asks the container runtime to start each container inside it. It does not start the containers itself. It makes the request and keeps track of the answer. After that it keeps checking. Are the containers still running, and are their health checks passing? If a container exits, the kubelet restarts it, following the restart rules set on the Pod. It also reports what it sees back to the control plane, so the cluster knows what is really running. Now kube-proxy. To understand it, you need one idea: a Service is a stable name in front of changing Pods. Pods come and go, and each new Pod gets a new IP address. Clients cannot keep chasing those addresses. Watch traffic aimed at the Service name get redirected to a healthy Pod sitting behind it. kube-proxy runs on each node and writes the networking rules that make this redirect work. Most clusters use iptables rules for this. Some use IPVS or nftables. The goal is the same in each. kube-proxy is optional. Some network plugins replace it, so check your own cluster before assuming it is there. It writes the rules, and the Linux kernel forwards the packets. kube-proxy is not the one carrying your traffic. Last piece: the container runtime. This is the software that really runs containers on the machine. Kubernetes talks to it through a standard interface, so it does not care which runtime you pick. Watch the request leave the kubelet, reach the runtime, and turn into a running container. containerd is the common choice today. Docker itself is no longer the runtime Kubernetes talks to directly. So the chain is simple. The control plane picks the node, the kubelet sees the Pod, and the runtime starts it. Three programs, three jobs, and one Pod coming to life on one machine. Let's check this on a real cluster. First, list the nodes. The system Pods that keep the cluster itself alive live in the kube-system namespace. kube-proxy appears once per node, because it runs as a DaemonSet that places one copy on each node. The kubelet is different. On most nodes it is a normal Linux service, not a Pod. That is why it can start before any Pods do. Now the runtime. The crictl tool lists its containers. These rows are the containers the kubelet asked the runtime to start. Last, kube-proxy's Service rules in iptables mode. Those rules turn a Service address into the real IP address of a Pod that is ready to serve. Try this on your own node. Match each row of output to one of the three components. If your output looks a little different, that is normal. Versions and network plugins change the details. Now let's follow one Pod from start to finish, on one node. The control plane has written a node name onto the Pod. The kubelet on that node notices it arrive. The kubelet hands the job to the runtime, which fetches the image and starts the container. Watch the container crash and restart in place on the same node, while the Service keeps pointing at it. A Service now points at this Pod through kube-proxy rules, so requests can reach it. Recap. The kubelet runs the Pods assigned to its node and keeps their containers healthy. kube-proxy handles Service networking, and the container runtime actually starts the containers. Three jobs, one line each. Drop 'NODES' in the comments for the cheat sheet, and check the pinned post for Part 4. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>NODES</h2><div class="guide"><p>By the end of this guide, you will be able to identify and inspect the three node-level components that actually run your workloads: the kubelet, kube-proxy, and the container runtime. Understanding these components separates administrators who merely apply manifests from engineers who can diagnose why a workload refuses to start or receive traffic. You will inspect these programs on a running cluster using standard diagnostic tools.</p>
+<h3>Step 1: Inspect the cluster nodes and identify the runtime</h3>
+<p>First, check the nodes registered to your cluster and identify which container runtime each node uses. Kubernetes queries the kubelet for this information, which reports the underlying engine it communicates with through the Container Runtime Interface (CRI).</p>
+<pre data-lang="bash"><code>kubectl get nodes -o wide</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME         STATUS   ROLES           AGE   VERSION   INTERNAL-IP    OS-IMAGE             KERNEL-VERSION      CONTAINER-RUNTIME
+worker-01    Ready    &lt;none&gt;          12d   v1.31.0   192.168.1.10   Ubuntu 22.04.4 LTS   5.15.0-105-generic  containerd://1.7.15
+worker-02    Ready    &lt;none&gt;          12d   v1.31.0   192.168.1.11   Ubuntu 22.04.4 LTS   5.15.0-105-generic  containerd://1.7.15</code></pre>
+<h3>Step 2: Verify the kubelet service on a host</h3>
+<p>The <strong>kubelet</strong> runs directly on the host operating system as a systemd service, not as a container inside Kubernetes. Log into your worker node (or local test node) and verify that the system daemon is active and managing the node lifecycle.</p>
+<pre data-lang="bash"><code>sudo systemctl status kubelet --no-pager</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>● kubelet.service - kubelet: The Kubernetes Node Agent
+     Loaded: loaded (/lib/systemd/system/kubelet.service; enabled; vendor preset: enabled)
+     Active: active (running) since Tue 2025-02-18 10:00:00 UTC; 4h 12min ago
+   Main PID: 1205 (kubelet)
+      Tasks: 18 (limit: 4661)
+     Memory: 68.4M
+     CGroup: /system.slice/kubelet.service
+             └─1205 /usr/bin/kubelet --config=/var/lib/kubelet/config.yaml</code></pre>
+<h3>Step 3: Check kube-proxy instances running across nodes</h3>
+<p>Unlike the kubelet, <strong>kube-proxy</strong> typically runs inside the cluster as a DaemonSet in the <code>kube-system</code> namespace. Check that a kube-proxy Pod exists for every worker node in your cluster to manage Service routing rules.</p>
+<pre data-lang="bash"><code>kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME               READY   STATUS    RESTARTS   AGE   IP             NODE        NOMINATED NODE   READINESS GATES
+kube-proxy-4p8ql   1/1     Running   0          12d   192.168.1.10   worker-01   &lt;none&gt;           &lt;none&gt;
+kube-proxy-9d2fk   1/1     Running   0          12d   192.168.1.11   worker-02   &lt;none&gt;           &lt;none&gt;</code></pre>
+<h3>Step 4: Deploy a workload and check runtime containers</h3>
+<p>Deploy an Nginx Pod, then query the container runtime directly using <code>crictl</code> on the worker node. This proves that the kubelet instructed the runtime to create real low-level Linux containers for both the application and the Pod's network sandbox.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl create deployment web --image=nginx:1.27 --namespace=demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created
+deployment.apps/web created</code></pre>
+<p>Run <code>crictl</code> directly on the node where the Pod was scheduled:</p>
+<pre data-lang="bash"><code>sudo crictl ps --name web</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>CONTAINER           IMAGE                               CREATED             STATE               NAME                ATTEMPT             POD ID
+a1b2c3d4e5f60       docker.io/library/nginx:1.27        15 seconds ago      Running             web                 0                   f0e1d2c3b4a5</code></pre>
+<h3>Step 5: Expose the deployment and inspect kube-proxy iptables rules</h3>
+<p>Create a ClusterIP Service to expose your deployment, which causes kube-proxy to program packet forwarding rules into the node's Linux kernel. Then inspect the generated rules directly on the host to see how traffic reaches the Pod.</p>
+<pre data-lang="bash"><code>kubectl expose deployment web --port=80 --target-port=80 --namespace=demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>service/web exposed</code></pre>
+<p>Now run <code>iptables</code> on the worker node to see the rule written by kube-proxy for the <code>web</code> Service:</p>
+<pre data-lang="bash"><code>sudo iptables-save -t nat | grep "demo/web"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>-A KUBE-SERVICES -d 10.96.142.88/32 -p tcp -m comment --comment "demo/web cluster IP" -m tcp --dport 80 -j KUBE-SVC-RB7VHQZ2W3Y6PQ2X
+-A KUBE-SVC-RB7VHQZ2W3Y6PQ2X -m comment --comment "demo/web -&gt; 10.244.1.5:80" -j KUBE-SEP-X5LDFK2PL4MN89AS</code></pre>
+<h3>Why this matters</h3>
+<p>The Kubernetes control plane merely stores intent in etcd and assigns work through the scheduler. If a node loses network access to the API server, running containers do not immediately disappear; the local node components keep executing. When a container crashes, the <strong>kubelet</strong> restarts it locally based on restart policies without asking the scheduler. When traffic hits an internal Service IP, the Linux kernel forwards it based on rules programmed by <strong>kube-proxy</strong>, completely bypassing the control plane. Knowing which component owns each task tells you precisely where to look when a Pod gets stuck in <code>ContainerCreating</code>, when a node shows <code>NotReady</code>, or when traffic to a Service times out.</p>
+<h3>Common mistakes</h3>
+<ul><li>Looking for the kubelet as a Pod: Beginners run <code>kubectl get pods -n kube-system</code> and wonder why no kubelet Pod appears. The kubelet must run as a host service (like systemd) because it is responsible for starting Pods in the first place. Check it with <code>systemctl status kubelet</code> on the host.</li><li>Expecting kube-proxy to proxy user payloads: Beginners assume <code>kube-proxy</code> processes application traffic directly and blame its CPU limits when throughput drops. In iptables or IPVS mode, kube-proxy only installs kernel rules; the Linux network stack handles packet translation directly.</li><li>Using Docker commands on modern clusters: Running <code>docker ps</code> on a modern worker node returns no Kubernetes containers or fails entirely. Kubernetes deprecated Dockershim; inspect containers on the node using <code>crictl ps</code> instead.</li><li>Forgetting kube-proxy alternatives: Clusters running advanced eBPF-based network plugins (like Cilium in kube-proxy replacement mode) intentionally run without kube-proxy DaemonSets. Verify whether your cluster uses standard iptables routing before troubleshooting missing kube-proxy Pods.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Use <code>kubectl get nodes -o wide</code> to inspect cluster nodes and determine the active container runtime engine.</li><li>Check <code>systemctl status kubelet</code> directly on the host to ensure the primary node agent daemon is running.</li><li>List Pods in <code>kube-system</code> matching <code>k8s-app=kube-proxy</code> to confirm the networking agent runs across all nodes.</li><li>Deploy a workload and use <code>sudo crictl ps</code> on the target host to see the actual containers created by the runtime.</li><li>Expose your workload and inspect the node's <code>iptables</code> chains to observe how kube-proxy routes Service traffic to Pod IPs.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
