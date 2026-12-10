@@ -1,0 +1,339 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>My first week on the team cluster, I sat frozen for 10 minutes, too scared to run one apply. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">career</div>
+    <h1>My first week on the team cluster, I sat frozen for 10 minutes, too scared to run one apply.</h1>
+    <div class="caption">I was too scared to run kubectl apply on our shared cluster. Then a senior showed me kubectl diff.
+
+Before you apply a YAML change, run kubectl diff -f file.yaml. It compares your file with the live cluster and shows exactly which lines will change. It's read only, so nothing breaks.
+
+My first diff caught replicas jumping from 3 to 30. One extra zero. I would have shipped it blind.
+
+Takeaway: apply only when the diff shows what you meant.
+
+Save this for your first week on a shared cluster. Comment 'DIFF' and I'll send my pre-apply checklist. What's the worst typo you've almost applied?
+
+—
+@k8s.simplified · Kubernetes, without the jargon
+
+"My first week on the team cluster, I sat there for ten minutes, too scared to press enter on one apply command. It was a shared cluster. Other people's apps were running on it. One wrong line in my YAML, and I'm the reason somebody's deploy breaks. Then a senior engineer leaned over and said, never apply blind. Run the diff command first. It compares your file against what is live in the cluster right now, and shows only the lines that would change. It is read only. Nothing gets touched. My first real diff showed the replica count jumping from three to thirty. I had typed an extra zero. I would have applied that without ever seeing it. I fixed the typo and ran the diff again. Now it showed one changed line, the image tag, which is exactly what I meant. Only then did I apply. These days I paste the diff into the pull request, so my reviewer sees the real change, not just my YAML. Diff first, apply second. Comment DIFF for my pre-apply checklist. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>DIFF</h2><div class="guide"><p>In this guide you'll practice the habit that gets you past apply fear: running <code>kubectl diff</code> on a YAML change, reading the result, and applying only when it shows what you meant. On a shared cluster, one wrong line can break someone else's deploy, so a read-only preview is the cheapest safety net you have.</p>
+<p>You'll need <code>kubectl</code> and access to any test cluster, such as kind or minikube. We'll use a deployment called <code>web</code> in a namespace called <code>demo</code>.</p>
+<h3>Step 1: Create a baseline to compare against</h3>
+<p>First, put something live in the cluster. A diff compares your file against the <strong>live state</strong>, so you need a live object to compare with. We'll deploy <code>web</code> with 3 replicas on <code>nginx:1.26</code>.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+
+cat &gt; web.yaml &lt;&lt;'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.26
+          ports:
+            - containerPort: 80
+EOF
+
+kubectl apply -f web.yaml</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>namespace/demo created
+deployment.apps/web created</code></pre>
+<h3>Step 2: Make a change with a typo and diff it</h3>
+<p>Now simulate your first real change. You want to bump the image to <code>nginx:1.27</code>, but your finger slips and replicas becomes 30. Then run the diff instead of the apply.</p>
+<pre data-lang="bash"><code>sed -i 's/nginx:1.26/nginx:1.27/; s/replicas: 3/replicas: 30/' web.yaml
+
+kubectl diff -f web.yaml</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>diff -u -N /tmp/LIVE-2718281/apps.v1.Deployment.demo.web /tmp/MERGED-3141592/apps.v1.Deployment.demo.web
+--- /tmp/LIVE-2718281/apps.v1.Deployment.demo.web	2026-12-10 09:14:02.000000000 +0000
++++ /tmp/MERGED-3141592/apps.v1.Deployment.demo.web	2026-12-10 09:14:02.000000000 +0000
+@@ -6,7 +6,7 @@
+   creationTimestamp: "2026-12-10T09:10:41Z"
+-  generation: 1
++  generation: 2
+   name: web
+   namespace: demo
+@@ -14,7 +14,7 @@
+ spec:
+-  replicas: 3
++  replicas: 30
+@@ -35,7 +35,7 @@
+-      - image: nginx:1.26
++      - image: nginx:1.27</code></pre>
+<p>Lines starting with <code>-</code> are live now, and lines starting with <code>+</code> are what would exist after an apply. There's the extra zero, caught before it touched anything. The <code>generation</code> line always changes when the spec does, so ignore it.</p>
+<h3>Step 3: Fix the typo and diff again</h3>
+<p>Fix the file, then diff again. The goal is a diff that contains only the change you intended. If you meant to change one thing and see three, stop and find out why.</p>
+<pre data-lang="bash"><code>sed -i 's/replicas: 30/replicas: 3/' web.yaml
+
+kubectl diff -f web.yaml</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>diff -u -N /tmp/LIVE-1618033/apps.v1.Deployment.demo.web /tmp/MERGED-2236067/apps.v1.Deployment.demo.web
+--- /tmp/LIVE-1618033/apps.v1.Deployment.demo.web	2026-12-10 09:16:30.000000000 +0000
++++ /tmp/MERGED-2236067/apps.v1.Deployment.demo.web	2026-12-10 09:16:30.000000000 +0000
+@@ -6,7 +6,7 @@
+-  generation: 1
++  generation: 2
+@@ -35,7 +35,7 @@
+-      - image: nginx:1.26
++      - image: nginx:1.27</code></pre>
+<p>One real change, the image tag, which is exactly what you meant. That's your green light.</p>
+<h3>Step 4: Save the diff for review, then apply</h3>
+<p>Save the diff to a file so your reviewer sees the real change, not just your YAML. Paste it into the pull request. Then apply and watch the rollout finish.</p>
+<pre data-lang="bash"><code>kubectl diff -f web.yaml &gt; web.diff
+
+kubectl apply -f web.yaml
+kubectl rollout status deployment/web -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>deployment.apps/web configured
+Waiting for deployment "web" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "web" rollout to finish: 2 of 3 updated replicas are available...
+deployment "web" successfully rolled out</code></pre>
+<p><code>kubectl diff</code> exits with code 0 when there is no difference and 1 when there is, so a non-zero exit after a diff doesn't mean something broke. Codes above 1 mean the command itself failed.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Diffing against the wrong cluster.</strong> The diff looks clean or surprisingly huge because you're pointed at another environment. Run <code>kubectl config current-context</code> before every diff and switch with <code>kubectl config use-context</code>.</li><li><strong>Reading no output as a failure.</strong> An empty diff means the live state already matches your file. Nothing needs applying, so don't force it.</li><li><strong>Skipping the namespace.</strong> The diff says everything is new, or it errors, because the object has no namespace and you're in the wrong default. Put <code>namespace: demo</code> in the YAML or pass <code>-n demo</code>.</li><li><strong>Ignoring unexpected lines.</strong> You meant to change an image and the diff shows resources or labels changing too. Don't apply. Find the stray edit in your file, fix it, and diff again.</li><li><strong>Treating diff as a guarantee.</strong> A clean diff shows what will change, not whether the app will run. Still watch <code>kubectl rollout status</code> after applying.</li><li><strong>Getting a permissions error.</strong> The diff fails with <code>forbidden</code> because the server-side comparison needs access to the resource. Ask your cluster admin for the right role rather than skipping the diff.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Deploy a baseline so the cluster has live state to compare against.</li><li>Change your YAML and run <code>kubectl diff -f web.yaml</code> before anything else.</li><li>Read every <code>-</code> and <code>+</code> line, fix surprises, and diff again until only your intended change remains.</li><li>Save the diff for your pull request, then run <code>kubectl apply -f web.yaml</code> and confirm with <code>kubectl rollout status</code>.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
