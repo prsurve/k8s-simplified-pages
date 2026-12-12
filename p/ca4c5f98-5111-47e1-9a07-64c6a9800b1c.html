@@ -1,0 +1,356 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I put Kubernetes on my resume. The interviewer said 'show me your cluster.' I had nothing. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">career</div>
+    <h1>I put Kubernetes on my resume. The interviewer said 'show me your cluster.' I had nothing.</h1>
+    <div class="caption">I put Kubernetes on my resume. Then the interviewer said 'show me your cluster' and I had nothing.
+
+If you're a beginner, a Kubernetes project for your resume doesn't need cloud credits. Spin up a free local cluster with kind, deploy one small app, and keep the kubectl get pods output.
+
+Push it to a public GitHub repo with a short README: what you built, what broke, what you learned.
+
+Takeaway: don't just list the skill, show the proof.
+
+Save this for your next application. Comment 'PROOF' and I'll send you the README template. What's the one K8s thing you've actually run yourself?
+
+—
+@k8s.simplified · Kubernetes, without the jargon.
+
+"I put Kubernetes on my resume. Then the interviewer said, show me your cluster. And I had nothing. I had watched the videos. I had read the docs. But I had never actually run a single pod. I had listed a skill, not proven it. The fix costs nothing. Install kind, which runs a real Kubernetes cluster inside Docker on your laptop. One command, about a minute. Now deploy one small app. Plain nginx with two replicas is enough. Small and working beats big and broken every time. Now run kubectl get pods and watch them change. Containers being created, then Running. That output is your evidence, so keep it. My first try failed. One pod got stuck because I typed the image name wrong. I almost deleted everything. Do not. Write down what broke and how you fixed it. Save the output to a file. Then push it to a public GitHub repo with a short readme. What you built, what broke, and what you learned. Next interview, I got the same question. This time I sent the link, and the whole conversation changed. The rule: don't list the skill, show the proof. Comment PROOF and I'll send you the readme template. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>PROOF</h2><div class="guide"><p>By the end of this guide, you will have a working local Kubernetes cluster, a running two-replica application, and proof of your troubleshooting workflow recorded in a public GitHub repository. Interviewers do not expect entry-level engineers to run multi-node cloud clusters with complex service meshes. They want to see that you understand core objects, know how to interpret terminal outputs, and can debug a failing pod without panicking.</p>
+<h3>Step 1: Create a local cluster with kind</h3>
+<p>Install and use <strong>kind</strong> (Kubernetes in Docker) to spin up a genuine control plane and worker node environment inside a single container on your laptop. This avoids cloud provider bills while exposing you to standard Kubernetes APIs.</p>
+<pre data-lang="bash"><code>kind create cluster --name proof-cluster</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Creating cluster "proof-cluster" ...
+ ✓ Ensuring node image (kindest/node:v1.31.0) 🖼
+ ✓ Preparing nodes 📦  
+ ✓ Writing configuration 📜 
+ ✓ Starting control-plane 🕹️ 
+ ✓ Installing CNI 🔌 
+ ✓ Installing StorageClass 💾 
+Set kubectl context to "kind-proof-cluster"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-proof-cluster</code></pre>
+<h3>Step 2: Create a namespace and deployment manifest</h3>
+<p>Create an isolated namespace named <code>demo</code> and write a clean declarative manifest for an <code>nginx</code> web deployment with two replicas. Writing your own YAML proves you understand how resource definitions structure desired state.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+cat &lt;&lt;EOF &gt; deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.27
+        ports:
+        - containerPort: 80
+EOF
+kubectl apply -f deployment.yaml</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created
+deployment.apps/web created</code></pre>
+<h3>Step 3: Capture the running proof</h3>
+<p>Check the deployment status and list the active pods inside the <code>demo</code> namespace. Save this exact terminal output to a text file named <code>cluster-proof.txt</code> so you have verifiable evidence that the scheduler assigned the pods and the containers reached a running state.</p>
+<pre data-lang="bash"><code>kubectl get deployment,pods -n demo -o wide | tee cluster-proof.txt</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME                  READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES       SELECTOR
+deployment.apps/web   2/2     2            2           45s   nginx        nginx:1.27   app=web
+
+NAME                       READY   STATUS    RESTARTS   AGE   IP           NODE                        NOMINATED NODE   READINESS GATES
+pod/web-7848d4b86f-8k9pl   1/1     Running   0          45s   10.244.0.5   proof-cluster-control-plane &lt;none&gt;           &lt;none&gt;
+pod/web-7848d4b86f-q2z9t   1/1     Running   0          45s   10.244.0.6   proof-cluster-control-plane &lt;none&gt;           &lt;none&gt;</code></pre>
+<h3>Step 4: Break a pod on purpose and capture the fix</h3>
+<p>Trigger an <code>ImagePullBackOff</code> error by intentionally updating the deployment to use a non-existent image tag. Then inspect the failure with <code>kubectl describe</code> to show you know how to debug real cluster failures.</p>
+<pre data-lang="bash"><code>kubectl set image deployment/web nginx=nginx:nonexistent -n demo
+kubectl get pods -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>deployment.apps/web image updated
+NAME                      READY   STATUS             RESTARTS   AGE
+pod/web-5fcbdf87f4-x7l9m   0/1     ImagePullBackOff   0          18s
+pod/web-7848d4b86f-8k9pl   1/1     Running            0          2m
+pod/web-7848d4b86f-q2z9t   1/1     Running            0          2m</code></pre>
+<h3>Step 5: Recover the deployment and document the resolution</h3>
+<p>Roll back the deployment using <code>kubectl rollout undo</code> to restore the working image, verify that the broken pod terminates, and capture the successful rollout status.</p>
+<pre data-lang="bash"><code>kubectl rollout undo deployment/web -n demo
+kubectl rollout status deployment/web -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>deployment.apps/web rolled back
+deployment "web" successfully rolled out</code></pre>
+<h3>Step 6: Create the resume-ready README</h3>
+<p>Initialize a Git repository, create a short <code>README.md</code> that explains the architecture and the troubleshooting scenario you executed, and commit your proof file alongside the manifest.</p>
+<pre data-lang="bash"><code>cat &lt;&lt;EOF &gt; README.md
+# Kubernetes Resume Proof: Local NGINX Deployment
+
+## Architecture
+- Cluster: Local single-node cluster provisioned using kind.
+- Workload: 2 replicas of \`nginx:1.27\` managed by a Deployment in the \`demo\` namespace.
+
+## Validation Evidence
+Terminal logs for the running pods can be found in \`cluster-proof.txt\`.
+
+## Troubleshooting Scenario
+- Incident: Updated container image to an invalid tag (\`nginx:nonexistent\`), resulting in an \`ImagePullBackOff\` state.
+- Diagnosis: Used \`kubectl describe pod\` to verify the image manifest could not be retrieved from Docker Hub.
+- Remediation: Executed \`kubectl rollout undo deployment/web -n demo\` to revert to the last stable ReplicaSet.
+EOF
+git init
+git add deployment.yaml cluster-proof.txt README.md
+git commit -m "feat: complete kubernetes proof project with rollback documentation"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Initialized empty Git repository in /current/directory/.git/
+[main (root-commit) 4a8b1c2] feat: complete kubernetes proof project with rollback documentation
+ 3 files changed, 38 insertions(+)
+ create mode 100644 README.md
+ create mode 100644 cluster-proof.txt
+ create mode 100644 deployment.yaml</code></pre>
+<h3>Why this matters</h3>
+<p>Hiring managers regularly encounter resumes listing Kubernetes, Docker, and CI/CD pipelines without any supporting evidence. When asked to inspect a cluster, talk through a pod failure, or describe the relationship between a Deployment and a ReplicaSet, theoretical candidates struggle. A clean GitHub repository containing a manifest, logged output of working pods, and a documented troubleshooting story provides tangible evidence of your operational capability.</p>
+<h3>Common mistakes</h3>
+<ul><li>Missing Docker daemon: Running <code>kind create cluster</code> fails immediately with an error stating the Docker daemon is unreachable. Fix this by starting Docker Desktop or your system's <code>dockerd</code> service before running kind.</li><li>Omitting the namespace flag: Running <code>kubectl get pods</code> displays no resources, leading you to believe the deployment failed. Fix this by passing <code>-n demo</code> or checking the active context.</li><li>Deleting the whole cluster when an error occurs: Deleting your cluster on a typo prevents you from learning. Fix this by running <code>kubectl describe pod &lt;pod-name&gt; -n demo</code>, locating the <code>Events</code> section at the bottom, and reading the exact reason Kubernetes gave you.</li><li>Pushing unformatted scratch notes to GitHub: Interviewers will skip repositories that have empty README files or raw copy-pastes without context. Fix this by using the three-section layout: architecture, validation evidence, and incident resolution.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Provisioned a local Kubernetes cluster inside Docker using <code>kind</code>.</li><li>Created a dedicated <code>demo</code> namespace and applied a declarative two-replica <code>nginx</code> manifest.</li><li>Exported the running deployment and pod states into a verification text file.</li><li>Intentionally triggered an <code>ImagePullBackOff</code> failure using an invalid image tag.</li><li>Diagnosed the failure and reverted the cluster to a healthy state with <code>kubectl rollout undo</code>.</li><li>Documented the entire build and debugging scenario inside a structured <code>README.md</code> for your portfolio.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
