@@ -1,0 +1,333 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Chrome opens the site fine. curl says 'unable to get local issuer certificate'. Same server, same certificate, two answers. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Chrome opens the site fine. curl says 'unable to get local issuer certificate'. Same server, same certificate, two answers.</h1>
+    <div class="caption">Chrome opened the site fine. curl said 'unable to get local issuer certificate'. I lost an afternoon to that.
+
+If you're searching for how to fix curl unable to get local issuer certificate, the cause is often a missing intermediate certificate. Chrome quietly fetches the missing piece, but curl doesn't.
+
+Run openssl s_client with showcerts and count the certificates. If the server sends only its own, serve the full chain file instead of the bare cert.
+
+Takeaway: Chrome works and curl fails? Count the chain.
+
+Comment 'CHAIN' and I'll send you the checklist. Have you ever been bitten by a missing intermediate?
+
+—
+@networks.simplified · networking explained in plain English
+
+"Chrome loads the site fine. But curl says: unable to get local issuer certificate. I lost an afternoon to this. A partner's webhook failed from our server, while the browser worked. Your certificate is signed by an intermediate, which is signed by a root. Think ID card, manager, CEO. curl climbs from your certificate toward a trusted root. The middle link was never sent, so the climb stops. Error. Ask the server what it really sends, using the OpenSSL client, and request every certificate. Now count them. Just one means the intermediate is missing. Chrome quietly fetches it. curl never does. Fix it by joining your certificate and the intermediate into one file, leaf first. Then serve that file instead. Rule: Chrome works, curl fails, count the chain. Comment CHAIN to save this. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>CHAIN</h2><div class="guide"><p>By the end of this guide, you will be able to diagnose and fix the infamous SSL handshake failure where a website loads cleanly in Chrome but fails inside scripts, webhooks, or <code>curl</code>. You will understand how TLS certificate chains actually work across network clients and how to bundle your certificates correctly on a production server. This eliminates hours of trial and error when rolling out new HTTPS endpoints or troubleshooting third-party integrations.</p>
+<h3>Why this matters</h3>
+<p>When a client initiates a TLS connection to an HTTPS server, it must verify the server's identity by building a path of trust from the server's <strong>leaf certificate</strong> up to a pre-installed <strong>root Certificate Authority (CA)</strong> stored on the host system. Most CAs do not issue leaf certificates directly from their root; they use one or more <strong>intermediate CAs</strong> to sign end-entity certificates.</p>
+<p>Desktop browsers like Chrome frequently work around misconfigured servers using a mechanism called <strong>AIA fetching</strong> (Authority Information Access), where the browser silently downloads the missing intermediate certificate over plain HTTP. Minimal HTTP clients such as <code>curl</code>, Python <code>requests</code>, Node.js <code>axios</code>, and backend webhook runners do not implement AIA fetching. If the server fails to send the intermediate certificate during the TLS handshake, these tools cannot build the trust chain and immediately abort the connection.</p>
+<h3>Step 1: Reproduce the failure with curl</h3>
+<p>Run <code>curl</code> against the problematic domain to confirm the exact verification error. We use the <code>-v</code> flag to inspect the TLS handshake details and suppress the response body with <code>-s -o /dev/null</code>.</p>
+<pre data-lang="bash"><code>curl -v -s -o /dev/null https://api.example.com</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>* Host api.example.com:443 was resolved.
+* IPv6: (none)
+* IPv4: 10.0.0.12
+*   Trying 10.0.0.12:443...
+* Connected to api.example.com (10.0.0.12) port 443
+* ALPN: curl offers h2,http/1.1
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+* TLSv1.3 (OUT), TLS alert, unknown CA (2):
+* SSL certificate problem: unable to get local issuer certificate
+* Closing connection</code></pre>
+<h3>Step 2: Inspect the certificate chain sent by the server</h3>
+<p>Connect to the server using <code>openssl s_client</code> with the <code>-showcerts</code> flag. This command forces the OpenSSL diagnostic client to print every certificate the remote web server actually sends across the wire during the handshake.</p>
+<pre data-lang="bash"><code>openssl s_client -connect api.example.com:443 -servername api.example.com -showcerts &lt; /dev/null</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>CONNECTED(00000003)
+---
+Certificate chain
+ 0 s:CN = api.example.com
+   i:C = US, O = Let's Encrypt, CN = R11
+-----BEGIN CERTIFICATE-----
+MIIFazCCA1OgAwIBAgISA6...
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=CN = api.example.com
+issuer=C = US, O = Let's Encrypt, CN = R11
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: RSA-PSS
+Verification error: unable to get local issuer certificate</code></pre>
+<p>Notice the <code>Certificate chain</code> block. It contains only <code>0 s:CN = api.example.com</code>. The server sent only its own leaf certificate and failed to provide the intermediate certificate issued by <code>R11</code>.</p>
+<h3>Step 3: Build the full chain bundle on the server</h3>
+<p>Log into the server hosting the site (in this case, <code>web-1</code>) and combine your leaf certificate and the intermediate CA certificate into a single file. The standard TLS specification requires the leaf certificate to be placed first, followed immediately by the intermediate certificate.</p>
+<pre data-lang="bash"><code>cat /etc/ssl/certs/api.example.com.crt /etc/ssl/certs/lets-encrypt-r11.crt &gt; /etc/ssl/certs/api.example.com.fullchain.crt</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="bash"><code># Verify the combined file contains both certificate blocks
+grep -c "BEGIN CERTIFICATE" /etc/ssl/certs/api.example.com.fullchain.crt
+2</code></pre>
+<h3>Step 4: Configure the web server to serve the full chain</h3>
+<p>Update your web server configuration to point to the newly created bundle instead of the bare leaf certificate. Below is the updated Nginx configuration snippet located in <code>/etc/nginx/sites-available/api.example.com.conf</code>.</p>
+<pre data-lang="nginx"><code>server {
+    listen 443 ssl http2;
+    server_name api.example.com;
+
+    ssl_certificate /etc/ssl/certs/api.example.com.fullchain.crt;
+    ssl_certificate_key /etc/ssl/private/api.example.com.key;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+    }
+}</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="bash"><code>nginx -t &amp;&amp; systemctl reload nginx
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful</code></pre>
+<h3>Step 5: Verify the fix with openssl and curl</h3>
+<p>Run the <code>openssl</code> diagnostic command again to verify that both certificates are now sent across the network wire, followed by a live <code>curl</code> test.</p>
+<pre data-lang="bash"><code>openssl s_client -connect api.example.com:443 -servername api.example.com &lt; /dev/null | grep -E "^ [0-9] s:"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code> 0 s:CN = api.example.com
+ 1 s:C = US, O = Let's Encrypt, CN = R11</code></pre>
+<p>Now execute the original <code>curl</code> command to verify that standard HTTP clients can validate the certificate without error.</p>
+<pre data-lang="bash"><code>curl -I https://api.example.com</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>HTTP/2 200 
+server: nginx
+date: Tue, 04 Mar 2025 12:00:00 GMT
+content-type: text/html</code></pre>
+<h3>Common mistakes</h3>
+<ul><li><strong>Inverted bundle order</strong>: Placing the intermediate certificate before the leaf certificate in the bundle file causes OpenSSL and Nginx to fail parsing or abort handshakes. Always verify that the file starts with the domain's certificate, followed by the intermediate.</li><li><strong>Including the root CA in the bundle</strong>: Appending the root CA (such as <code>ISRG Root X1</code>) into the server bundle wastes network bandwidth on every TLS handshake. Root certificates must already exist inside the client's local trust store; clients ignore root certificates sent by the server.</li><li><strong>Using curl -k as a permanent fix</strong>: Bypassing verification with <code>curl -k</code> or <code>curl --insecure</code> hides the missing intermediate issue in development. When that code ships to production or talks to third-party webhooks, requests will fail immediately.</li><li><strong>Forgetting SNI during verification</strong>: Running <code>openssl s_client -connect 10.0.0.12:443</code> without <code>-servername api.example.com</code> will cause the server to return the default virtual host certificate instead of the target site's certificate.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Reproduce the verification error using <code>curl -v</code> against the HTTPS URL.</li><li>Count the certificates returned by running <code>openssl s_client -connect api.example.com:443 -servername api.example.com -showcerts</code>.</li><li>Concatenate the leaf certificate and intermediate certificate into a single file with the leaf on top.</li><li>Update the web server configuration to point <code>ssl_certificate</code> to the full chain file and reload the service.</li><li>Re-run <code>openssl</code> to verify that both certificate <code>0</code> and certificate <code>1</code> appear in the handshake.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
