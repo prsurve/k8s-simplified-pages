@@ -1,0 +1,289 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I added one DNS record and half our users waited 30 seconds for the site. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">war_story</div>
+    <h1>I added one DNS record and half our users waited 30 seconds for the site.</h1>
+    <div class="caption">I added one DNS record and some users waited 30 seconds while others loaded the site instantly.
+
+If you're about to add an AAAA record (IPv6 DNS record), this is how IPv6 can quietly break your site. Clients get both addresses and many try IPv6 first. If that path hangs, users wait before falling back to IPv4.
+
+Takeaway: test curl -4 and curl -6 separately before you publish an AAAA record. If IPv6 hangs, remove the record.
+
+Save this for your next DNS change. Comment 'IPV6' if a DNS change has ever bitten you. What was it?
+
+—
+@networks.simplified · networking, explained in plain English
+
+"I added one DNS record to our domain. Some users waited thirty seconds for the page. Others got it instantly. Same site, same server. The record was a quad A record. It tells the world your site has an IPv6 address. Our server answered fine on IPv4, so I never tested the new path. Here is the catch. Once that record exists, clients get both addresses from DNS, and many of them try IPv6 first. If that path is broken, the packets go nowhere, and some clients sit and wait a long time before falling back to IPv4. So I tested IPv6 on its own, using curl with the dash six flag. It just sat there until the timeout. Nothing came back. Then the same site with curl dash four. Instant. The server was never down. Only the IPv6 path was broken. That is why only some people suffered. Users on networks with IPv6 hit the dead path first. Users on IPv4 only never touched it, so my own quick check looked perfectly fine. The fix was boring. I deleted the quad A record, and the slow loads vanished. I only add it back once the IPv6 test passes. The rule: before you publish a quad A record, run curl dash four and curl dash six separately. Comment IPV6 if this has ever bitten you. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>IPV6</h2><div class="guide"><p>By the end of this guide, you will understand how introducing an IPv6 DNS record can silently hang your website for half your users while leaving it fast for everyone else. You will learn how modern operating systems handle dual-stack connections and how to audit both protocols independently using standard command-line tools. This knowledge will prevent high-latency production incidents caused by untested network paths.</p>
+<h3>Why this matters</h3>
+<p>When you publish both an <strong>A record</strong> (IPv4) and an <strong>AAAA record</strong> (IPv6) for a single hostname, modern operating systems and web browsers perform a dual-stack lookup. Under the Happy Eyeballs standard (RFC 8305), modern clients attempt to prefer IPv6 by launching an IPv6 TCP handshake first. If the IPv6 path drops traffic, the client waits for the connection attempt to time out before falling back to IPv4. To a user on an IPv6-capable network, your site appears broken or takes up to 30 seconds to load, while an engineer testing on an IPv4-only office network sees instant responses.</p>
+<h3>Step 1: Inspect both DNS records</h3>
+<p>Check what records the public resolvers return for your domain to verify whether an IPv6 address is being advertised alongside your IPv4 address. You must inspect both the <code>A</code> and <code>AAAA</code> query types.</p>
+<pre data-lang="bash"><code>dig example.com A example.com AAAA +short</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>93.184.216.34
+2606:2800:220:1:248:1893:25c8:1946</code></pre>
+<h3>Step 2: Test the IPv4 path explicitly</h3>
+<p>Force your testing client to make a full HTTP request strictly over IPv4 using the <code>-4</code> flag. This isolates the legacy path and verifies that your existing web server, DNS, and TLS certificates are answering without delay.</p>
+<pre data-lang="bash"><code>curl -4 -v -o /dev/null -s -w "Connect time: %{time_connect}s | Total: %{time_total}s\n" https://example.com</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>*   Trying 93.184.216.34:443...
+* Connected to example.com (93.184.216.34) port 443
+* SSL connection using TLSv1.3
+* Server certificate: example.com
+Connect time: 0.018s | Total: 0.082s</code></pre>
+<h3>Step 3: Test the IPv6 path explicitly</h3>
+<p>Run the exact same request using the <code>-6</code> flag to force communication over the IPv6 path. If the network interface, firewall, or edge load balancer drops IPv6 packets without sending a TCP reset, this command will hang until it hits the connection timeout.</p>
+<pre data-lang="bash"><code>curl -6 -v --max-time 10 -o /dev/null -s -w "Connect time: %{time_connect}s | Total: %{time_total}s\n" https://example.com</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>*   Trying 2606:2800:220:1:248:1893:25c8:1946:443...
+* Connection timed out after 10001 milliseconds
+curl: (28) Connection timed out after 10001 milliseconds
+Connect time: 0.000s | Total: 10.001s</code></pre>
+<h3>Step 4: Verify local listener sockets on the server</h3>
+<p>Log into the destination host, named <code>web-1</code>, and inspect whether your web server is actively listening on both IPv4 and IPv6 sockets on port 443. Many services default to binding strictly to <code>0.0.0.0:443</code> (IPv4 wildcard) instead of <code>[::]:443</code> (IPv6 wildcard).</p>
+<pre data-lang="bash"><code>ssh admin@web-1 "ss -tlpn '( sport = :443 )'"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>State    Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process
+LISTEN   0        511              0.0.0.0:443            0.0.0.0:*      users:(("nginx",pid=1240,fd=6))</code></pre>
+<h3>Step 5: Trace packet drops with tcpdump</h3>
+<p>Run a packet capture on the server interface <code>eth0</code> while sending a manual curl request to determine if incoming IPv6 SYN packets are reaching the operating system or getting blocked by an intermediate firewall.</p>
+<pre data-lang="bash"><code>sudo tcpdump -ni eth0 ip6 and port 443</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>14:22:01.104218 IP6 2001:db8::100.54321 &gt; 2606:2800:220:1:248:1893:25c8:1946.443: Flags [S], seq 3819201948, win 64860, options [mss 1440], length 0
+14:22:02.108412 IP6 2001:db8::100.54321 &gt; 2606:2800:220:1:248:1893:25c8:1946.443: Flags [S], seq 3819201948, win 64860, options [mss 1440], length 0</code></pre>
+<h3>Common mistakes</h3>
+<ul><li><strong>Testing only from an IPv4-only machine</strong>: Running a basic <code>curl https://example.com</code> on an office network without an assigned IPv6 address will completely ignore the <code>AAAA</code> record, giving you a false sense of security. Always run explicit checks with both <code>curl -4</code> and <code>curl -6</code> from an external, dual-stack host.</li><li><strong>Forgetting cloud security groups</strong>: Adding an IPv6 address to your instance without adding a corresponding ingress rule for <code>::/0</code> on port 80 and 443 in AWS or GCP firewalls. The server receives nothing, causing clients to wait until their timeout period expires. Update your cloud security groups with an IPv6 rule before publishing the DNS record.</li><li><strong>Binding Nginx or Apache to IPv4 only</strong>: Configuring your web server block with <code>listen 443 ssl;</code> instead of including a separate <code>listen [::]:443 ssl;</code> directive. If the socket does not listen on <code>[::]</code>, the kernel rejects or ignores the incoming IPv6 TCP handshakes.</li><li><strong>Dropping ICMPv6 packets</strong>: Blocking all ICMP traffic at the network edge breaks Path MTU Discovery for IPv6. While IPv4 supports router-level fragmentation, IPv6 requires the source to handle fragmentation using ICMPv6 Type 2 (Packet Too Big) messages. Ensure your edge firewalls allow ICMPv6.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Query both <code>A</code> and <code>AAAA</code> records using <code>dig</code> to verify what addresses clients will attempt to reach.</li><li>Run <code>curl -4</code> to establish a verified baseline for your application over IPv4.</li><li>Run <code>curl -6</code> to ensure the entire IPv6 routing, firewall, and TLS handshake completes without timing out.</li><li>Check open listening sockets on the web server with <code>ss</code> to confirm the application binds to <code>[::]:443</code>.</li><li>Capture packets with <code>tcpdump</code> to isolate whether dropouts occur at the cloud boundary or inside the server firewall.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
