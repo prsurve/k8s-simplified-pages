@@ -1,0 +1,287 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I used to think the first program to grab a port always kept it. A Linux kernel bug from 2017 says otherwise. — everything.linux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0E0C09;
+    color: #EDE7DA;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8C8474;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #F5A524;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #F5A524;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #FFD08A;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #2A251B;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFD08A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #F5A524;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #FFD08A; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #17140E;
+    color: #FFD08A;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #17140E;
+    border: 1px solid #2A251B;
+    border-left: 3px solid #F5A524;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #EDE7DA;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #8C8474;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #8C8474;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #FFD08A;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #17140E;
+    border: 1px solid #2A251B;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #EDE7DA;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #2A251B;
+    color: #FFD08A;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-cursor scanlines">
+    <div class="brand"><span class="dot"></span><span>everything.linux</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>I used to think the first program to grab a port always kept it. A Linux kernel bug from 2017 says otherwise.</h1>
+    <div class="caption">I used to think the first program to grab a port always kept it. A kernel bug disclosed this week says that rule has a crack in it.
+
+If you want to understand TCP ports on Linux, start here: binding a port means telling the kernel 'traffic for this number is mine.' The ss -tlnp command shows which process owns every listening port.
+
+A 2017 kernel speed shortcut let a local user slip a conflicting socket past the check (CVE-2026-143532). Patched stable kernels are out, so check yours with uname -r and update.
+
+Takeaway: a port belongs to whoever binds it first, so know how to read the owner.
+
+Save this for the next 'address already in use' panic. Comment 'PORTS' and I'll send the checklist. Have you ever had a port stolen by the wrong process?
+
+—
+@everything.linux · Linux, explained in plain English
+
+"A normal user on your Linux box can quietly steal traffic meant for another program. A kernel bug disclosed this week shows how. A port is just a number. When a program binds one, it tells the kernel that anything arriving there is now its job. Ports under one thousand twenty four need root. Everything above is open to any user. One command shows every owner. Run it, then look at the last column. It names the process holding each listening port. So who gets a port? Whoever binds it first. Ask for the same address and port again, and the kernel answers with address already in use. But checking every socket on a busy port is slow. So in twenty seventeen the kernel got a shortcut. It remembers one socket that passed, and lets lookalikes skip the check. Here's the twist. Someone binds a harmless looking socket, say an IPv6 only one. The kernel accepts and remembers it. Then a second, conflicting socket looks similar, skips the check, and takes the traffic. The attacker needs a local account, and it's rated high severity. There's no clean workaround. Patched kernels are out in the stable releases, so check your version and update. Rule to remember: a port belongs to whoever binds it first, so always check the owner. Comment PORTS and I'll send you the checklist. Follow Everything Linux for more Linux explained in plain English."</div>
+    <section class="reply"><h2>PORTS</h2><div class="guide"><p>By the end of this guide, you will understand how Linux binds TCP ports, how to audit which process owns a port, and how to verify if your kernel is patched against socket-hijacking flaws. You will simulate port conflicts hands-on using standard tools so you never panic when you see <code>Address already in use</code>.</p>
+<h3>Step 1: Inspect currently listening ports</h3>
+<p>Before you start any network service, check which ports are already claimed by existing processes. Run <code>ss</code> with flags to display TCP sockets (<code>-t</code>), listening sockets (<code>-l</code>), numeric port numbers (<code>-n</code>), and the owning process (<code>-p</code>) using <code>sudo</code> so process names are visible.</p>
+<pre data-lang="bash"><code>sudo ss -tlnp</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>State    Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process
+LISTEN   0        128              0.0.0.0:22             0.0.0.0:*      users:(("sshd",pid=712,fd=3))
+LISTEN   0        511              0.0.0.0:80             0.0.0.0:*      users:(("nginx",pid=1042,fd=6))
+LISTEN   0        128                 [::]:22                [::]:*      users:(("sshd",pid=712,fd=4))</code></pre>
+<h3>Step 2: Bind a non-privileged port with Netcat</h3>
+<p>Ports <code>1</code> through <code>1023</code> require root privileges to bind, while ports <code>1024</code> through <code>65535</code> can be opened by any unprivileged user like <code>deploy</code>. Open a clean terminal session and start a dummy listener on port <code>8080</code> to simulate an unprivileged web application.</p>
+<pre data-lang="bash"><code>nc -l -p 8080</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code></code></pre>
+<p>*(The command blocks silently while waiting for incoming connections.)*</p>
+<h3>Step 3: Trigger and observe a standard bind conflict</h3>
+<p>In a second terminal window, try binding another process to the exact same port while the first process is still running. The Linux kernel enforces the standard first-come, first-served rule and rejects the duplicate request immediately.</p>
+<pre data-lang="bash"><code>nc -l -p 8080</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>nc: Address already in use</code></pre>
+<h3>Step 4: Trace the owning process and terminate it</h3>
+<p>When a port conflict occurs, locate the exact PID responsible so you can decide whether to wait, reconfigure, or stop it. Use <code>ss</code> filtered with <code>grep</code> to isolate the offending port number, then terminate the process cleanly.</p>
+<pre data-lang="bash"><code>sudo ss -tlnp | grep :8080
+kill 18942</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>LISTEN   0   1   0.0.0.0:8080   0.0.0.0:*   users:(("nc",pid=18942,fd=3))</code></pre>
+<h3>Step 5: Check your kernel version for security patches</h3>
+<p>Flaws like socket-validation shortcuts allow local attackers to sneak conflicting sockets past kernel checks under specific edge cases. Check your running kernel release string to verify whether your system is up to date with distribution security advisories.</p>
+<pre data-lang="bash"><code>uname -r</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>6.8.0-45-generic</code></pre>
+<h3>Why this matters</h3>
+<p>A network port is simply an integer abstraction managed by the Linux kernel network stack. When a daemon calls <code>bind()</code> and <code>listen()</code>, it instructs the kernel to route all incoming TCP segments aimed at that port number to its file descriptor.</p>
+<p>Because checking thousands of active connections sequentially consumes CPU cycles, kernel developers introduced fast-path caching optimizations into the socket lookup tables. When an optimization fails to properly validate subtle protocol differences—such as an IPv6 socket bound to an <code>in6addr_any</code> wildcard versus an IPv4-mapped socket—a second process can trick the kernel into routing traffic to the wrong application. Keeping your kernel updated ensures these socket conflict checks remain strictly enforced.</p>
+<h3>Common mistakes</h3>
+<ul><li>Running <code>ss -tlnp</code> without <code>sudo</code>: The command runs without errors, but the rightmost <code>Process</code> column remains completely blank because an unprivileged user cannot inspect the file descriptors of other users' processes; prefix the command with <code>sudo</code>.</li><li>Attempting to bind ports below <code>1024</code> as a standard user: Running <code>nc -l -p 80</code> outputs <code>nc: Permission denied</code> because privileged ports require <code>CAP_NET_BIND_SERVICE</code> or root access; use an unprivileged port like <code>8080</code> for non-root testing.</li><li>Leaving orphan background processes holding ports: Closing a terminal tab without killing a foreground process can leave it running in the background, causing future <code>Address already in use</code> errors; use <code>sudo ss -tlnp</code> to find the rogue PID and terminate it with <code>kill</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Run <code>sudo ss -tlnp</code> to audit listening TCP sockets and identify the specific processes holding them.</li><li>Bind test ports above <code>1023</code> when working as an unprivileged user.</li><li>Observe how the kernel returns <code>Address already in use</code> when a port is properly protected.</li><li>Filter socket listings by port number to locate and kill blocking process IDs.</li><li>Inspect your kernel release with <code>uname -r</code> to ensure security patches are active.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@everything.linux</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/everything.linux/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
