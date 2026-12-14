@@ -1,0 +1,292 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I rebuilt my VM and SSH screamed that someone might be eavesdropping on me. — everything.linux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0E0C09;
+    color: #EDE7DA;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8C8474;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #F5A524;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #F5A524;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #FFD08A;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #2A251B;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFD08A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #F5A524;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #FFD08A; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #17140E;
+    color: #FFD08A;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #17140E;
+    border: 1px solid #2A251B;
+    border-left: 3px solid #F5A524;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #EDE7DA;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #8C8474;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #8C8474;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #FFD08A;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #17140E;
+    border: 1px solid #2A251B;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #EDE7DA;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #2A251B;
+    color: #FFD08A;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-cursor scanlines">
+    <div class="brand"><span class="dot"></span><span>everything.linux</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>I rebuilt my VM and SSH screamed that someone might be eavesdropping on me.</h1>
+    <div class="caption">I rebuilt my VM and SSH told me someone might be eavesdropping on me.
+
+If you see 'WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED', SSH is comparing the server's key against the one saved in known_hosts, and they no longer match. After a rebuild or reinstall, that's expected. The fix is the ssh-keygen -R command, which removes only the stale entry for that host.
+
+Takeaway: confirm why the key changed, then remove one entry, never the whole file.
+
+Save this for the next time SSH panics you. Comment 'SSH' if this warning has ever scared you. What's the first thing you do when you see it?
+
+—
+@everything.linux · Linux explained in plain English
+
+"I rebuilt my virtual machine, tried to log in, and SSH screamed that the remote host identification has changed. It looked like I was being hacked. Here is what is going on. The first time you connect, SSH saves the server's fingerprint in a file called known hosts. Think of it like remembering a friend's face. Then I rebuilt the machine. Same address, but a fresh install generates a brand new key. SSH still remembers the old face, and the new one does not match. SSH compares the key it just received with the saved one. They differ, so it blocks the login. A real man in the middle attack would trigger the exact same alarm. So before you fix anything, ask one question. Did I rebuild or reinstall this server? If yes, this is expected. If you have no idea why, stop and investigate. If it was you, use the ssh keygen tool with the capital R flag and the host name. It deletes just that one stale entry and leaves everything else alone. My first move, years ago, was deleting the entire known hosts file. It worked, but I wiped my saved trust for every other server too. The rule: confirm why it changed, then remove one entry. Comment SSH if this ever scared you. Follow Everything Linux for more Linux explained in plain English."</div>
+    <section class="reply"><h2>SSH</h2><div class="guide"><p>When you reinstall an operating system or destroy and recreate a cloud server, SSH will abruptly refuse to connect the next time you log in. This guide shows you how to safely inspect the warning, verify why the host key changed, and remove only the stale record from your local machine. By following these steps, you will regain access without blowing away your saved trust for every other server you manage.</p>
+<h3>Why this matters</h3>
+<p>The first time you connect to a server, the SSH client asks you to verify its fingerprint and stores that cryptographic identity inside a local file named <code>~/.ssh/known_hosts</code>. When a machine is reinstalled or assigned an IP address previously used by another machine, its private host keys are generated from scratch. Your client sees the new key, compares it to the saved entry, notices the discrepancy, and blocks the connection to protect you from an adversary spoofing the server (a <strong>man-in-the-middle</strong> attack). Knowing how to handle this warning properly ensures you fix legitimate rebuilds safely while remaining alert to real security issues.</p>
+<h3>Step 1: Trigger the host key mismatch warning</h3>
+<p>Attempt to connect to your rebuilt server using your regular username and host address to confirm that the fingerprint mismatch is indeed the issue blocking your session.</p>
+<pre data-lang="bash"><code>ssh deploy@192.168.1.50</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:uDk7YfP8sH3vLmQ2zRt1Wp9XyZvAbCdEfGhIjKlMnOp.
+Please contact your system administrator.
+Add correct host key in /home/deploy/.ssh/known_hosts to get rid of this message.
+Offending ED25519 key in /home/deploy/.ssh/known_hosts:4
+Host key verification failed.</code></pre>
+<h3>Step 2: Confirm the new fingerprint on the server console</h3>
+<p>Before blindly clearing the key, log into the server via your cloud provider web console or local terminal and check the actual fingerprint generated during the reinstall.</p>
+<pre data-lang="bash"><code>ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>256 SHA256:uDk7YfP8sH3vLmQ2zRt1Wp9XyZvAbCdEfGhIjKlMnOp root@ubuntu-server (ED25519)</code></pre>
+<h3>Step 3: Remove the stale key entry from known_hosts</h3>
+<p>Use the <code>ssh-keygen</code> command with the <code>-R</code> flag on your client machine to target and delete only the specific address that changed.</p>
+<pre data-lang="bash"><code>ssh-keygen -R 192.168.1.50</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code># Host 192.168.1.50 found: line 4
+/home/deploy/.ssh/known_hosts updated.
+Original contents retained as /home/deploy/.ssh/known_hosts.old</code></pre>
+<h3>Step 4: Reconnect and accept the new key</h3>
+<p>Connect to the server again; your client will now treat it as a new host and prompt you to store the verified fingerprint.</p>
+<pre data-lang="bash"><code>ssh deploy@192.168.1.50</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>The authenticity of host '192.168.1.50 (192.168.1.50)' can't be established.
+ED25519 key fingerprint is SHA256:uDk7YfP8sH3vLmQ2zRt1Wp9XyZvAbCdEfGhIjKlMnOp.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '192.168.1.50' (ED25519) to the list of known hosts.
+deploy@192.168.1.50's password: </code></pre>
+<h3>Common mistakes</h3>
+<ul><li>Deleting the entire <code>known_hosts</code> file: Running <code>rm ~/.ssh/known_hosts</code> clears the warning, but it destroys all saved keys for your other production servers, exposing you to silent connection changes later. Use <code>ssh-keygen -R</code> to delete only the targeted entry.</li><li>Ignoring the warning on unexpected systems: Bypassing the check when you did not rebuild the machine or change its network setup can blind you to a genuine interception attempt. Always verify the fingerprint via an out-of-band console before removing the old entry.</li><li>Targeting the wrong identifier with <code>-R</code>: If you originally connected via a hostname like <code>api.internal</code> rather than an IP address, running <code>ssh-keygen -R 192.168.1.50</code> will not remove the hostname entry. Run <code>ssh-keygen -R api.internal</code> to match the exact string you pass to the <code>ssh</code> command.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Run your standard <code>ssh</code> command to confirm the exact line and IP address causing the <code>REMOTE HOST IDENTIFICATION HAS CHANGED</code> error.</li><li>Check the server console using <code>ssh-keygen -l</code> to verify that the reported fingerprint matches the machine you actually built.</li><li>Remove the single outdated entry from your local client using <code>ssh-keygen -R &lt;host-or-ip&gt;</code>.</li><li>Connect again with <code>ssh</code>, verify the fingerprint prompt, and type <code>yes</code> to store the new key.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@everything.linux</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/everything.linux/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
