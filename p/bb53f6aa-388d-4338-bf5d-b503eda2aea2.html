@@ -1,0 +1,247 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Your server worked yesterday and today nothing gets out, yet your code never changed. The cause is often one routing line that a VPN quietly rewrote. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">war_story</div>
+    <h1>Your server worked yesterday and today nothing gets out, yet your code never changed. The cause is often one routing line that a VPN quietly rewrote.</h1>
+    <div class="caption">I once spent a whole night blaming DNS. It was a default route a VPN had quietly moved.
+
+If your server works until a VPN reboots it, the problem is often how to check the default route on Linux. A default route is the catch-all rule for every packet that is not local. A VPN can replace it, so traffic leaves through the tunnel without you noticing.
+
+Takeaway: after any reboot or VPN change, run the default route check, then the route get lookup to 8.8.8.8, and compare the device name.
+
+Save this for your next reboot. Comment ROUTE with your distro and I will show you where its setting lives. Which VPN client are you running?
+—
+@networks.simplified · networking explained for people who were once stuck too
+
+"Your server worked fine yesterday. Today it cannot reach the internet, and nothing in your application changed. The culprit is often one line in a routing table, and a VPN reconnect can rewrite it without asking you. I have lost hours to this exact bug. The fix took thirty seconds once I knew where to look. By the end, you will check the path your traffic really takes, and fix it if it is wrong. We start with the one thing every machine needs before it can send a packet anywhere at all. A default route is the catch-all rule. Anything that is not local goes to one gateway, out through one interface. Think of a hotel front desk. Guests ask for rooms the desk does not manage, so it forwards them to the city switchboard. Your machine does the same. Traffic for your local subnet stays local. Everything else leaves through the default gateway. The gateway is simply the next hop, the router that knows how to pass your packet onward toward its destination. The interface is the port that next hop is reached through, such as eth zero, or a tunnel created by the VPN. VPN clients often install their own default route for the tunnel, and that is where the trouble starts. Two default routes can exist at once. The one with the lower metric wins, and that single rule is the trap. Every route is one line in the kernel routing table. Let us read the table, starting with the command that lists it. A default line starts with the word default, then the gateway, then the device, then the metric value. The metric is a tiebreaker. When two routes match equally, the smaller number wins. Now the tricky part. A route for one specific network beats the default, because the most specific match wins. Picture a packet reaching the kernel with a destination. The kernel checks every route, keeps the most specific match, and picks the exit. This is why a route for one subnet can hide a broken default, and why reading the full table matters. Now the first check. This command shows only the default route, the one your server uses for almost everything. Read three things: the gateway, the device, and the metric. Those three words tell you most of the story. If the device is a tunnel, your traffic is going into the VPN, not out through your normal network connection. If the device is not the one you expect, stop. Do not restart anything yet. Confirm what is happening first. Next, check the interfaces themselves. This brief view shows each interface, its state, and its address. Good. Now the question that matters: which route does a real packet to the internet actually take? One destination answers that. We use a public DNS address, eight dot eight dot eight dot eight, as our test target. Now run the route lookup for that address. This is the command that shows the actual forwarding decision. Read the dev field in the answer. It names the interface the packet will leave through. The src field is the source address the packet will carry. Check that it belongs to this machine. Watch the decision happen. The kernel checks the table, picks the best route, then stamps the exit interface and source address onto the packet. If the answer names the tunnel, every outbound packet is going through the VPN, even if you never meant that. That can be fine for a laptop. For a database server or a payment gateway, it is a serious and expensive surprise. So the check is simple: look at the default route, run the route get lookup, then compare the result with what you expect. Before fixing anything, write down the gateway and interface you expect. Without that, you are guessing. To remove a wrong default route for now, delete it. The change takes effect immediately, and it does not survive a reboot. Be careful over a remote login. If deleting your only default route cuts your session, you lose access to the box. Now add the correct default back, using the gateway and device you wrote down, with a clear metric value. Run the route get check again. The dev field should now show your normal interface, not the tunnel. Next, test real reachability with a few pings. Ping shows that packets arrive, though it does not prove the whole path. If the pings succeed, you are back in business. If they fail, the route is probably right and the fault is further along. A manual fix disappears on reboot. The lasting fix lives in the network configuration your system loads at boot time. Two default routes work like two exits. The lower metric is the preferred exit, and traffic moves to the other one only when the preferred one is gone. A common fix is giving your normal default route a lower metric than the VPN route, so ordinary traffic keeps using it. Where you set this depends on your system: a network manager, netplan, or the settings inside your VPN client. Also check whether your VPN offers split tunneling, which sends only certain subnets through the tunnel and leaves the rest alone. Quick recap. After any reboot, VPN start, or network change, run the default route check first. Then run the route get lookup to the test address, and confirm the dev field is the interface you intended to use. If the two answers disagree with your plan, your traffic is leaving through the wrong door, and fixing that takes minutes. Save this as your post-reboot checklist. Future you, debugging at midnight, will be grateful you did. Next video, we look at the case where DNS resolves fine but routing is still broken. The pinned post has the commands. Comment ROUTE with your Linux distro and VPN client, and I will point you to where its default route setting lives. Follow Networks Simplified for networking explained in plain English."</div>
+    
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
