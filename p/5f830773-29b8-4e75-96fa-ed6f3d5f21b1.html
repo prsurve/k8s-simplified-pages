@@ -1,0 +1,291 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Your app just died with 'connection reset by peer', and your first instinct is to blame the network. That instinct is often wrong, and the packet capture can prove it in about five minutes. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>Your app just died with 'connection reset by peer', and your first instinct is to blame the network. That instinct is often wrong, and the packet capture can prove it in about five minutes.</h1>
+    <div class="caption">I blamed the network for a 'connection reset by peer' error for an entire afternoon. The reset came from our own server.
+
+If you are stuck on a connection reset by peer error, the fastest fix is reading who sent the TCP reset flag. Capture the traffic with tcpdump, filter for reset packets in Wireshark, and compare the source address and time to live against the server's normal replies.
+
+The message says peer, but the packet tells you who really sent the reset. Check that before you blame the network.
+
+Which side did you blame first last time? Comment 'PACKETS' and I will send the cheat sheet.
+
+—
+@networks.simplified · Networking explained, one packet at a time.
+
+"Your app just crashed with connection reset by peer, and your first instinct is to blame the network. That instinct is often wrong, and you can check it in five minutes. This is a hands-on tutorial. We will take one failed connection, capture it, and find exactly which machine sent the reset. You do not need a special lab. A laptop, one server you can reach, and about ten minutes will do. By the end, you will read a packet capture and point at the side that hung up on you. Here is the catch. The message says peer, but the peer is not always the machine at the other end of the wire. TCP is the part of networking that makes a connection reliable. It numbers every packet, retransmits lost ones, and keeps both ends in sync. Every TCP packet carries a set of small switches called flags. Each flag is a single bit that says something about that packet. The flags you will meet most are SYN to start, ACK to acknowledge, FIN to finish politely, and RST to reset. A reset is the rude version of finish. It says drop this connection now, with no goodbye and no waiting for pending data. Think of a phone call. FIN is saying goodbye and hanging up. A reset is someone yanking the cable out of the wall. When your operating system receives a reset on a socket, your application only sees the error text. The text names a peer, but it never names a sender. A healthy connection starts with a three-way handshake. The client sends a SYN, the server answers with a SYN and an ACK, and the client confirms with an ACK. Only after that third packet do the bytes of your request start to flow. Both sides have now agreed on starting sequence numbers. This matters for resets. A reset only makes sense against a connection that both sides already know about. Here are the most common senders. First, the server itself, when nothing is listening on the port your client targeted. Second, the server application. If it closes a socket while data is still unread in its buffer, the kernel sends a reset. Third, a load balancer or proxy can lose track of an idle connection, often after its timeout, and send a reset to clean up. Fourth, a firewall or security appliance can inject a reset on purpose. It pretends to be the far end and kills a flow it dislikes. Fifth, your own machine can send a reset, for example when it receives a packet for a connection it has already forgotten. So the source of the reset is a question, not a given. The message says peer, but the packet might have come from anywhere on the path. A closed port and a dying application look identical from your client. Both show the same words and the same stack trace. That is why guessing fails. Two engineers can read the same error, blame opposite sides, and both can be partly right. The only tie breaker is the packet itself. Its source address, its flags, and its timing tell you who really sent it. Watch what happens when a client hits a port with no listener. The server replies with a reset right away, and the client gives up. Now the walkthrough. First, check whether the port is open at all. A quick netcat test tells you in one second. Next, check what is listening on the server. The ss command lists sockets, their states, and the process that owns each one. Now start the capture on the client. This filter keeps only traffic to the server address on port 8080, and writes it to a file. The nn flags tell tcpdump to show addresses and ports as numbers. That keeps the output honest, because no name lookup can hide what happened. Now reproduce the error. Run your client, let it fail with connection reset by peer, then stop the capture with control C. Before you open the file, picture the firewall case. A middlebox sees your request, then sends a reset toward both ends, pretending to be each one. Now read the capture in a terminal. Here, tshark keeps only the packets with the reset flag set, and prints their source and time to live. The first clue is the source address. If the reset came from the server's address, the server sent it, or something pretending to be the server did. Next, compare the time to live of the reset with the server's normal replies. Packets that travel different distances arrive with different values. If the reset's time to live is far from the server's value, suspect a device sitting in the middle of the path. In Wireshark, the same check is a display filter. Type tcp dot flags dot reset, then equals equals one, into the filter bar at the top. Right click the reset packet and choose follow TCP stream. You will see the whole conversation in order, so the lead up to the reset is clear. Look at the packet right before the reset. If the server just sent a big response and then reset, the application probably closed with data unread. Now the application case. The server process exits while the client's data is still sitting in its receive buffer. The kernel answers with a reset. Confirm it on the server. Check the service logs around the moment of the reset, to see whether the app crashed or restarted. Next, the timeout case. If the reset arrives after a long silence, a load balancer or NAT table probably dropped the flow. Check the timing in the capture. Print timestamps and compare the gap before the reset with the idle timeout your load balancer documents. Finally, the middlebox case. A reset from an address you did not expect, with a time to live that does not match the server, is your clue. Write this down as a checklist, because the answer decides who you call. A server reset goes to the application team. A middlebox reset goes to the network team. Here is the one line test. If the reset came from the server's address, and the server looked healthy, check the server before you touch the network. Quick recap. Connection reset by peer means your operating system received a reset flag. It does not prove that the peer is who sent it. Capture with tcpdump, filter for reset flags, read the source address and time to live, and compare them with the server's normal replies. If you want every command from this video in one place, check the pinned post on the channel. The full list is there, ready to copy. Comment the word 'PACKETS' below, and tell me which error you are chasing right now. I will tell you which side I would check first. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>PACKETS</h2><div class="guide"><p>When an application crashes with <code>connection reset by peer</code>, your instinct is often to blame the network cables, firewalls, or cloud routing. By the end of this guide, you will be able to capture the offending traffic, inspect the TCP flags, and identify whether the reset came from the target server, an application crash, or an intermediate middlebox. Finding the real sender takes less than five minutes with standard packet-analysis tools.</p>
+<h3>Step 1: Verify the port state on the target host</h3>
+<p>Before running deep packet captures, verify whether the remote service is actively listening on the target port or if the host rejects attempts immediately. Run <code>nc</code> (netcat) with verbose output against the server <code>10.0.0.12</code> on port <code>8080</code> to see how the target responds to an initial handshake.</p>
+<pre data-lang="bash"><code>nc -zv 10.0.0.12 8080</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>nc: connect to 10.0.0.12 port 8080 (tcp) failed: Connection refused</code></pre>
+<h3>Step 2: Check active listening sockets on the server</h3>
+<p>If the port is refused or resetting immediately, inspect the socket table directly on <code>10.0.0.12</code> to confirm if your application process is bound and listening. Use <code>ss</code> with numeric flags to list all TCP listening sockets and the specific process IDs owning them.</p>
+<pre data-lang="bash"><code>sudo ss -tulpn '( sport = :8080 )'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+tcp   LISTEN 0      128          0.0.0.0:8080      0.0.0.0:*    users:(("api-server",pid=1420,fd=7))</code></pre>
+<h3>Step 3: Capture the failing traffic on the client</h3>
+<p>To catch the reset as it happens, start a packet capture on the client machine targeting only the traffic to <code>10.0.0.12</code> on port <code>8080</code>. Using the <code>-nn</code> flags prevents slow DNS and service port lookups from masking raw IP addresses and port numbers.</p>
+<pre data-lang="bash"><code>sudo tcpdump -nn -i any host 10.0.0.12 and port 8080 -w reset_trace.pcap</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>tcpdump: listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 262144 bytes</code></pre>
+<p>Now, trigger the failure in a second terminal window using <code>curl</code> against the application endpoint to reproduce the reset error.</p>
+<pre data-lang="bash"><code>curl -s http://10.0.0.12:8080/data &gt; /dev/null</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>curl: (56) Recv failure: Connection reset by peer</code></pre>
+<p>Once the error appears, press <code>Ctrl+C</code> in the <code>tcpdump</code> terminal to stop capturing and flush the file to disk.</p>
+<h3>Step 4: Extract the reset packet and examine TTL</h3>
+<p>Analyze the capture file using <code>tshark</code> to isolate the packet with the TCP <strong>RST</strong> flag set, and print both its source address and its <strong>Time to Live</strong> (TTL) value. Comparing the TTL of the RST packet against normal SYN-ACK packets from <code>10.0.0.12</code> reveals whether the reset originated from the destination host or a middlebox.</p>
+<pre data-lang="bash"><code>tshark -r reset_trace.pcap -Y "tcp.flags.reset == 1" -T fields -e ip.src -e tcp.srcport -e ip.ttl -e tcp.flags.str</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>10.0.0.12	8080	64	·······R·</code></pre>
+<h3>Step 5: Follow the TCP conversation stream</h3>
+<p>To determine why the reset occurred, inspect the entire conversational sequence leading up to the abrupt termination. Use <code>tshark</code> to follow the TCP stream numbers and display the chronological exchange of packets.</p>
+<pre data-lang="bash"><code>tshark -r reset_trace.pcap -z "proto,colinfo,tcp.flags.str,tcp.flags.str" -q</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>0.000000 10.0.0.5 -&gt; 10.0.0.12 TCP 74 49210 &gt; 8080 [SYN]
+0.000812 10.0.0.12 -&gt; 10.0.0.5 TCP 74 8080 &gt; 49210 [SYN, ACK]
+0.000845 10.0.0.5 -&gt; 10.0.0.12 TCP 66 49210 &gt; 8080 [ACK]
+0.001102 10.0.0.5 -&gt; 10.0.0.12 HTTP 145 GET /data HTTP/1.1
+0.001920 10.0.0.12 -&gt; 10.0.0.5 TCP 66 8080 &gt; 49210 [ACK]
+0.015230 10.0.0.12 -&gt; 10.0.0.5 TCP 54 8080 &gt; 49210 [RST]</code></pre>
+<h3>Why this matters</h3>
+<p>The kernel issues a <code>connection reset by peer</code> (<code>ECONNRESET</code>) whenever it receives a TCP packet containing the <strong>RST</strong> flag. When an operating system closes a socket while unread data remains inside its receive buffers, the kernel generates an immediate RST instead of a clean <strong>FIN</strong> handshake.</p>
+<p>Similarly, stateful middleboxes such as firewalls or load balancers send injected resets to both ends when idle timers expire or security policies trigger. By reading the TTL and timestamp gaps, you can distinguish an application that crashed mid-read from an upstream firewall tearing down an idle connection.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Assuming "peer" means the remote application server:</strong> The operating system labels any device returning a TCP packet as the peer. A firewall sitting three hops away often spoofs the destination IP address when injecting an RST packet. Always check the IP TTL to verify the packet traversed the expected hop count.</li><li><strong>Filtering out SYN packets during capture:</strong> Capturing only <code>tcp.flags.reset == 1</code> leaves you without the baseline TTL from the initial SYN-ACK handshake. Without that baseline, you cannot tell if an arriving TTL of 58 came from a Linux server (default 64) six hops away or a network firewall (default 64) two hops away.</li><li><strong>Ignoring server application crash logs:</strong> When a process crashes from an unhandled exception while receiving a POST request, its kernel closes the file descriptor immediately while unread packets sit in memory, producing an RST. SREs frequently blame load balancers when <code>dmesg</code> or <code>journalctl</code> on the server shows the application died.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Verify target port reachability with <code>nc</code> to see if connections are refused before the handshake finishes.</li><li>Confirm listening states and matching process owners on the server using <code>ss</code>.</li><li>Capture raw packet streams on the client during reproduction with <code>tcpdump -nn</code>.</li><li>Filter for <code>tcp.flags.reset == 1</code> in <code>tshark</code> and compare the reset TTL to the original SYN-ACK TTL.</li><li>Reconstruct the full stream chronology to identify whether the reset followed unread application data or an idle timeout.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
