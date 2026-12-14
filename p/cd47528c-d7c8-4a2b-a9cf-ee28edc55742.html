@@ -1,0 +1,310 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>On January 2, 2027, 1.1.1.1 goes silent for a whole country, with no error to explain why. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>On January 2, 2027, 1.1.1.1 goes silent for a whole country, with no error to explain why.</h1>
+    <div class="caption">A DNS server can go silent for a whole country, and you'd never get an error to tell you why.
+Cloudflare says that from January 2, 2027, 1.1.1.1 will stop answering clients located in Belgium after a court order. This reel shows how a route withdrawal can make an IP vanish, and how to check which DNS resolver actually answers you.
+The quick test: run dig against 1.1.1.1, then the same query against 8.8.8.8. If one fails and one answers, the resolver is the problem, not your network.
+Takeaway: test two resolvers before blaming the internet.
+Comment 'DIG' if you'll try it tonight. Which DNS resolver is your router using right now?
+—
+@networks.simplified · packets, in plain English
+
+"Soon, one dot one dot one dot one will go silent for Belgium. No error. No explanation. Cloudflare says that on January second, twenty twenty-seven, it stops answering clients located in Belgium, because of a court order. A Brussels court ordered resolvers to block sites. The penalty: one hundred thousand euros a day. Routers learn where an address lives from B G P announcements. Withdraw one, and the road to that address vanishes. Cloudflare hasn't said it will use that method. On your side, there's no friendly message about resolvers. Just silence, and every website looks broken. So ask one dot one dot one dot one directly, using dig. A timeout means nothing came back. Now ask Google's resolver the same question. If this one answers, your network is fine. The resolver is the problem. First fails, second works? Switch resolvers in your router or device settings. Both fail? Look at your own network. The rule: test two resolvers before blaming the internet. Comment DIG if you'll try it tonight. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>DIG</h2><div class="guide"><p>By the end of this guide, you will be able to diagnose whether an internet outage is caused by your connection or a failing DNS resolver using <code>dig</code>. You will learn how to bypass your system's default settings to query specific upstream resolvers directly and isolate silent network failures. This foundational troubleshooting skill will prevent you from wasting hours debugging your router when an upstream provider goes dark.</p>
+<h3>Why this matters</h3>
+<p>When a DNS resolver stops answering queries, your browser cannot translate domain names into IP addresses. Because your computer expects a reply and receives none, requests simply time out without an informative error message. This makes the entire internet look offline even though your underlying TCP/IP connection is fully operational.</p>
+<p>Resolvers can disappear for several reasons, including route withdrawals via <strong>BGP (Border Gateway Protocol)</strong>, legal geofencing, or infrastructure failure. If an operator stops announcing the route to an Anycast address like <code>1.1.1.1</code> in your region, traffic to that address gets dropped silently. To determine if the failure is local or upstream, you must test multiple independent resolvers from your terminal.</p>
+<h3>Step 1: Query your default DNS configuration</h3>
+<p>First, query a standard domain name using your machine's default resolver to establish a baseline. This tells you if your current setup is working or failing.</p>
+<pre data-lang="bash"><code>dig example.com</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>; &lt;&lt;&gt;&gt; DiG 9.18.28 &lt;&lt;&gt;&gt; example.com
+;; global options: +cmd
+;; Got answer:
+;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY, status: NOERROR, id: 34125
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+;; QUESTION SECTION:
+;example.com.			IN	A
+
+;; ANSWER SECTION:
+example.com.		86400	IN	A	93.184.215.14
+
+;; Query time: 24 msec
+;; SERVER: 192.168.1.1#53(192.168.1.1) (UDP)
+;; WHEN: Tue Jan 02 10:00:00 UTC 2027
+;; MSG SIZE  rcvd: 56</code></pre>
+<h3>Step 2: Target the specific upstream resolver</h3>
+<p>Next, bypass your local router or system resolver by prefixing the query with the <code>@</code> symbol followed by the target resolver's IP address. We use <code>1.1.1.1</code> to see if Cloudflare's resolver answers directly.</p>
+<pre data-lang="bash"><code>dig @1.1.1.1 example.com +time=2 +tries=1</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>;; communications error to 1.1.1.1#53: timed out
+;; no servers could be reached</code></pre>
+<h3>Step 3: Test an independent secondary resolver</h3>
+<p>Now run the identical DNS query against an independent public resolver, such as Google's <code>8.8.8.8</code>. This control step proves whether your network can still reach the public internet and resolve names through other paths.</p>
+<pre data-lang="bash"><code>dig @8.8.8.8 example.com +time=2 +tries=1</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>; &lt;&lt;&gt;&gt; DiG 9.18.28 &lt;&lt;&gt;&gt; @8.8.8.8 example.com +time=2 +tries=1
+;; global options: +cmd
+;; Got answer:
+;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY, status: NOERROR, id: 18452
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 512
+;; QUESTION SECTION:
+;example.com.			IN	A
+
+;; ANSWER SECTION:
+example.com.		300	IN	A	93.184.215.14
+
+;; Query time: 18 msec
+;; SERVER: 8.8.8.8#53(8.8.8.8) (UDP)
+;; WHEN: Tue Jan 02 10:00:05 UTC 2027
+;; MSG SIZE  rcvd: 56</code></pre>
+<h3>Step 4: Verify network reachability with ping</h3>
+<p>If a resolver times out, determine whether the host is completely unreachable at the network layer or just ignoring DNS traffic on UDP/TCP port 53. Send a brief ICMP echo request using <code>ping</code>.</p>
+<pre data-lang="bash"><code>ping -c 3 1.1.1.1</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>PING 1.1.1.1 (1.1.1.1) 56(84) bytes of data.
+
+--- 1.1.1.1 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2048ms</code></pre>
+<h3>Common mistakes</h3>
+<ul><li>Omitting the <code>@</code> symbol: Typing <code>dig 1.1.1.1 example.com</code> treats <code>1.1.1.1</code> as a domain to look up rather than the server to query. The output will show lookups for both names instead of testing the server. Always write <code>dig @1.1.1.1</code>.</li><li>Testing only one public resolver: Assuming your entire connection is broken when a single provider fails. The symptom is unnecessary router reboots; the fix is querying a second provider like <code>9.9.9.9</code> or <code>8.8.8.8</code> to compare results.</li><li>Relying on web browsers for DNS tests: Browsers cache DNS aggressively and bundle application-layer error pages. The symptom is seeing stale errors long after a fix; use <code>dig</code> directly in the terminal to avoid cache confusion.</li><li>Ignoring local firewall rules: Some local firewalls drop outbound UDP port 53 traffic to non-approved IPs. The symptom is timeouts on all public resolvers; verify your local security groups or host firewalls before declaring an external outage.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Query your default resolver with <code>dig example.com</code> to see if local name resolution works.</li><li>Query the primary resolver directly with <code>dig @1.1.1.1 example.com</code> to isolate upstream timeouts.</li><li>Query an alternate resolver with <code>dig @8.8.8.8 example.com</code> to verify internet reachability.</li><li>Run <code>ping 1.1.1.1</code> to confirm if the route to the target IP is entirely dropped.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
