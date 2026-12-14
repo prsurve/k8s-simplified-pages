@@ -1,0 +1,289 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Two and a half hours into the RHCSA exam, the thing that costs you points is the thing you never checked. — everything.linux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0E0C09;
+    color: #EDE7DA;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8C8474;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #F5A524;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #F5A524;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #FFD08A;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #2A251B;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFD08A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #F5A524;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #FFD08A; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #17140E;
+    color: #FFD08A;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #17140E;
+    border: 1px solid #2A251B;
+    border-left: 3px solid #F5A524;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #EDE7DA;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #8C8474;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #8C8474;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #FFD08A;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #17140E;
+    border: 1px solid #2A251B;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #EDE7DA;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #2A251B;
+    color: #FFD08A;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-cursor scanlines">
+    <div class="brand"><span class="dot"></span><span>everything.linux</span></div>
+    <div class="accent"></div>
+    <div class="kicker">career</div>
+    <h1>Two and a half hours into the RHCSA exam, the thing that costs you points is the thing you never checked.</h1>
+    <div class="caption">Two and a half hours into the RHCSA exam, the thing that costs you points is the thing you never checked. The exam scores what your system actually does, not what you meant to type.
+
+Here is the habit that saves points: after every task, run one command that proves it worked. Permissions, services, mounts, and firewall rules each get their own proof, and the final sweep catches what slipped.
+
+If you remember one thing from RHCSA prep, make it this one.
+
+Comment 'VERIFY' and tell me which task you would check first.
+—
+@everything.linux · Linux explained from the terminal up
+
+"Picture this. Two and a half hours into the exam, you think a task is done. Your score says otherwise. The Red Hat Certified System Administrator exam is fully hands-on. You get real Red Hat machines, a list of tasks, and no search engine to fall back on. Grading checks what the system actually does, not what you meant to type. One wrong setting can quietly cost you a whole task. I learned this the expensive way on a practice run. I was sure a service was enabled, and I never once checked it. The fix is almost boring. After every task, run one command that proves the change took effect, before you move on. Today you get three things: the habit, the proof commands for the common tasks, and a final sweep for when time is nearly gone. Here is the rule for the whole video. If you cannot prove it, you have not finished it. Every task has two halves. The action changes the system, and the proof shows the change is exactly what the grader expects. Most lost points come from three mistakes. A setting saved but never applied, a service enabled but never started, and a file in the right content but the wrong place. Let's start with the simplest proof of all. The exit code. Zero means the last command succeeded. Here is the trap. Many commands print nothing when they succeed. Silence feels like failure, but on the exam silence often means it worked. So you need a proof that prints something you can read in one glance. That is the whole idea behind this video. Now the cost of skipping this. A change can live only in the running system. Reboot the machine, and it is gone. Every good proof answers one of three questions. Is it saved? Is it running? Is it reachable? Keep that three-question test in your head. We will cover files, services, storage, and networking. For each one, you will see the common mistake and the single command that catches it. We start with files, because permissions are where I lost the most points on my first attempt. Watch a permission change happen. We set this report file to 640, so the owner reads and writes, the group reads, and everyone else gets nothing. Now the proof. The long listing shows each permission as a row of letters. Read the first ten characters, and the whole rule is right there. Numbers and letters describe the same rule. If the letters show something other than the task asks for, you have found your mistake. Ownership is the other half. A file with perfect permissions still fails if the wrong user or group owns it. Before you trust an owner, check that the account exists and that it belongs to the groups the task needs. One command shows both. Here is the trap that caught me. The file is correct, but the folder above it blocks everyone from reaching it. Special bits hide in the same row of letters. A setgid bit on a shared folder is what keeps a team's new files in the team's group. Last file check is the content. If the task asks for a line in a file, search for the exact text, with line numbers, so the proof is unambiguous. Services are where a task looks finished and is not. Enabling a service creates a link that the boot system reads on the next start. Watch the link appear. Here is the proof for boot. Use the enabled check. It answers with one word, which makes it perfect for a fast look. Now the proof for right now. Enabled does not mean running. A service can be set for boot and be crashed this minute. When a task needs more detail, the status view shows the state, the recent log lines, and the reason a service stopped. Some tasks ask for a different default target, such as multi-user or graphical. Confirm the default in one line before you assume it. A service on a custom port fails quietly. It runs happily, but nothing reaches it, because it is listening somewhere else. After you edit a unit file, tell the system manager to reread its files. Otherwise your edit is invisible to it. Before you leave a service, check its recent logs. If the last few minutes are clean, the service is healthy. Mounting is like attaching a new room to a house. Before the attach, the folder is empty. After it, the disk's files appear at that exact spot. Now the proof. The mount tree shows where each filesystem is attached, what type it is, and the options it uses. Here is the trap. A mount that works today can vanish after a reboot if its fstab line is wrong. Test the file before you trust it. Storage tasks often name a size. Look at the block device tree, and read the size column before you trust your math. Logical volumes need the same care. A volume that exists is not automatically the right size, so check its size in the table. Then confirm the filesystem actually grew. Free space tells you whether the change landed on the disk you meant. This is the story I promised. A practice run, a small web service, and a unit file with one typo in the start line. I restarted it, saw no error, and moved on. Ten minutes later the status check showed it had been failing the whole time. The lesson is simple and a bit painful. A restart that returns quietly proves nothing. Ask for the status every single time. Watch what happens when a service keeps crashing. It logs the failure, marks the unit as failed, and gives up after its retry limit. The fast fix is to read the reason. The journal names the exact line that broke, so you spend seconds finding it, not minutes guessing. After you fix the typo, reload, restart, and check the status. Only the status line decides whether the task is done. Networking tasks fail in a sneaky way. The service works on the machine itself, but the firewall blocks it from everywhere else. Opening a port has two parts. A permanent rule survives reboot, and a reload makes it take effect right now. Check both. Test the port the way a client would. Ask for the headers, and if you get a response, the rule is doing its job. Recap. After every task, prove the change is saved, running, and reachable. Files get the permission check, services get the enabled and active checks, mounts get the mount tree. Before the timer ends, run a final sweep. Repeat each proof once more, then drop 'VERIFY' in the comments and tell me which check you run first. Follow Everything Linux for more Linux explained in plain English."</div>
+    <section class="reply"><h2>VERIFY</h2><div class="guide"><p>By the end of this guide, you will know the exact verification commands needed to prove your work survives grading on practical Linux exams like the RHCSA. Hands-on exams use automated scripts that evaluate machine state after a reboot, not your command history. Mastering this verification habit ensures you never lose points to silent typos or unpersisted changes.</p>
+<h3>Why this matters</h3>
+<p>The RHCSA tests reality, not intention. When you configure permissions, system services, persistent storage, or firewall rules, standard utilities exit silently with code zero even if the runtime state contradicts what the prompt asked for. Every task requires a three-question check: Is it saved? Is it running? Is it reachable?</p>
+<h3>Step 1: Prove file permissions, ownership, and special bits</h3>
+<p>Set the exact permissions and group ownership requested by the exam prompt, then verify both the symbolic mode and the user identity. This check ensures that group inheritance bits like setgid are active and that parent directories permit traversal.</p>
+<pre data-lang="bash"><code>mkdir -p /opt/finance
+chown root:finance /opt/finance
+chmod 2770 /opt/finance
+ls -ld /opt/finance</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>drwxrws---. 2 root finance 4096 Apr 12 09:30 /opt/finance</code></pre>
+<h3>Step 2: Prove systemd services survive reboot and run cleanly</h3>
+<p>A service can be set to start on boot while currently broken, or running right now without being enabled. Always pair <code>systemctl is-enabled</code> with <code>systemctl is-active</code>, or run <code>systemctl status</code> to inspect runtime health and verify unit file reloads took effect.</p>
+<pre data-lang="bash"><code>systemctl enable --now chronyd
+systemctl is-enabled chronyd &amp;&amp; systemctl is-active chronyd</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>enabled
+active</code></pre>
+<h3>Step 3: Prove persistent storage and filesystem expansion</h3>
+<p>Mounting a filesystem with the <code>mount</code> command only affects the running kernel, causing the mount to vanish upon reboot. Write your configuration to <code>/etc/fstab</code>, unmount the device, and use <code>mount -a</code> to test your syntax before checking size and mount state with <code>lsblk</code>.</p>
+<pre data-lang="bash"><code>mount -a
+lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT /dev/vdb1</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME   SIZE FSTYPE MOUNTPOINT
+vdb1     2G xfs    /mnt/data</code></pre>
+<h3>Step 4: Prove firewall rules are active, permanent, and open to clients</h3>
+<p>A firewall rule can exist in the runtime environment but disappear on reload, or exist in the permanent XML file without being applied to the running firewall. Always specify the <code>--permanent</code> flag, reload the daemon, and query the active zone to confirm the port or service is actually accessible.</p>
+<pre data-lang="bash"><code>firewall-cmd --permanent --add-service=http
+firewall-cmd --reload
+firewall-cmd --list-services</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>cockpit dhcpv6-client http ssh</code></pre>
+<h3>Step 5: Perform the pre-submission reboot sweep</h3>
+<p>The final test replicates the grading engine by cycling the operating system. Run a full reboot cycle fifteen minutes before your exam timer ends to verify target runlevels, persistent mounts, and automatic service launches in one pass.</p>
+<pre data-lang="bash"><code>systemctl get-default
+systemctl --failed</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>multi-user.target
+0 loaded units listed.</code></pre>
+<h3>Common mistakes</h3>
+<ul><li><strong>Testing mounts only with the mount command</strong>: The filesystem works immediately but fails after reboot because <code>/etc/fstab</code> is missing or has a typo. Run <code>umount &lt;mountpoint&gt;</code> and then <code>mount -a</code> to prove the configuration file itself works.</li><li><strong>Enabling a service without starting it</strong>: Using <code>systemctl enable</code> creates the boot symlink but leaves the service stopped in the current session. Always use <code>systemctl enable --now</code> or inspect both states using <code>is-enabled</code> and <code>is-active</code>.</li><li><strong>Modifying systemd unit files without reloading the daemon</strong>: Editing a unit file in <code>/etc/systemd/system/</code> does nothing until systemd updates its dependency tree. The symptom is older behavior persisting; fix it by executing <code>systemctl daemon-reload</code> before restarting the target service.</li><li><strong>Applying firewall rules without reloading</strong>: Running <code>firewall-cmd --permanent</code> writes changes to disk but leaves the running packet filter unchanged. Always follow permanent rule modifications with <code>firewall-cmd --reload</code> and verify with <code>firewall-cmd --list-all</code>.</li><li><strong>Validating files without parent directory access</strong>: A file may have mode <code>644</code>, but if the parent directory has mode <code>700</code> owned by root, unprivileged users cannot read it. Check the entire path using <code>namei -l /path/to/target/file</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Confirm ownership and directory traversal permissions using <code>ls -ld</code> or <code>namei -l</code>.</li><li>Verify services are simultaneously persistent and healthy using <code>systemctl is-enabled</code> and <code>is-active</code>.</li><li>Validate storage persistence safely by running <code>mount -a</code> followed by <code>lsblk</code>.</li><li>Ensure network access persists by using <code>--permanent</code>, reloading <code>firewalld</code>, and listing active services.</li><li>Execute a full system reboot ten minutes before time expires to catch dropped configurations.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@everything.linux</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/everything.linux/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
