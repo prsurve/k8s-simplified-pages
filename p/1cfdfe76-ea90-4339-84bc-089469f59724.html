@@ -1,0 +1,339 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Stop restarting your Pods. The Service didn't lose them. It never recognized them. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Stop restarting your Pods. The Service didn't lose them. It never recognized them.</h1>
+    <div class="caption">Restarting Pods is the most common wrong answer to a quiet Service.
+
+If your Kubernetes Service has no endpoints, the Pods are probably fine. The Service just can't match them. Run kubectl get endpoints with the service name, then compare the selector against kubectl get pods --show-labels.
+
+Takeaway: a Service only sends traffic to Pods whose labels match its selector. Check endpoints before you touch the Pods.
+
+Save this for your next outage. Comment 'ENDPOINTS' if a label mismatch has fooled you. What did you restart before you checked?
+
+—
+@k8s.simplified · Kubernetes, simplified.
+
+"Stop restarting your Pods. I restarted one Deployment three times before I learned this. When a Service goes quiet, the Pods are rarely the problem. Think of a Service as a receptionist with a guest list. It does not care about Pod names. It only lets in Pods wearing the right name tag. The Service keeps checking every Pod against its selector. A Pod that matches gets its address added to the endpoints list. A Pod that does not match is left outside, still running, still healthy, and completely invisible. So skip the logs. Ask the Service who is on its list by getting its endpoints. Here the answer is none. Nobody made the list. Now read what the Service is actually asking for. Look at the selector column. It wants a label called app, with the value api. Now look at the Pods with their labels. Every one says app equals backend. Someone renamed the label in a cleanup, and the Service was never told. Make the selector and the Pod template agree, and do it in the YAML, not by hand on one Pod. Apply it, check endpoints again, and real addresses show up. The rule: before you touch the Pods, check the endpoints. Comment 'ENDPOINTS' if a label has ever fooled you. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>ENDPOINTS</h2><div class="guide"><p>When your application stops receiving traffic, restarting running Pods is almost always a waste of time. By the end of this guide, you will be able to diagnose why a Kubernetes Service is not routing traffic and fix the underlying label mismatch in seconds. You will learn how to verify your Service endpoints directly rather than guessing through trial and error.</p>
+<h3>Step 1: Create the demo namespace and broken setup</h3>
+<p>First, create an isolated namespace called <code>demo</code> and deploy a sample application alongside a misconfigured Service. This creates running, healthy Pods that cannot receive traffic because the Service selector does not match the Pod labels.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl apply -n demo -f - &lt;&lt;EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.27
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-service
+spec:
+  selector:
+    app: api
+  ports:
+  - port: 80
+    targetPort: 80
+EOF</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created
+deployment.apps/web created
+service/web-service created</code></pre>
+<h3>Step 2: Inspect the Service endpoints</h3>
+<p>Check whether the Service has discovered any Pods to route traffic to. A Service maintains an <strong>Endpoints</strong> object with the same name, which will show <code>&lt;none&gt;</code> when the selector fails to match any running Pod.</p>
+<pre data-lang="bash"><code>kubectl get endpoints web-service -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME          ENDPOINTS   AGE
+web-service   &lt;none&gt;      30s</code></pre>
+<h3>Step 3: Compare Service selectors against Pod labels</h3>
+<p>Print the exact selector the Service expects, then list the actual labels on your running Pods. Comparing these two outputs reveals the exact mismatch that prevents the Service from building its routing list.</p>
+<pre data-lang="bash"><code>kubectl get service web-service -n demo -o custom-columns=NAME:.metadata.name,SELECTOR:.spec.selector
+kubectl get pods -n demo --show-labels</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME          SELECTOR
+web-service   map[app:api]
+NAME                   READY   STATUS    RESTARTS   AGE   LABELS
+web-669c78864b-2df8q   1/1     Running   0          65s   app=backend,pod-template-hash=669c78864b
+web-669c78864b-w8fpl   1/1     Running   0          65s   app=backend,pod-template-hash=669c78864b</code></pre>
+<h3>Step 4: Fix the selector in the Service definition</h3>
+<p>Update the Service selector so that it looks for <code>app: backend</code> instead of <code>app: api</code>. Applying the updated manifest teaches the Service which name tag it should look for across the cluster.</p>
+<pre data-lang="bash"><code>kubectl apply -n demo -f - &lt;&lt;EOF
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-service
+spec:
+  selector:
+    app: backend
+  ports:
+  - port: 80
+    targetPort: 80
+EOF</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>service/web-service configured</code></pre>
+<h3>Step 5: Verify the resolved endpoints</h3>
+<p>Query the Service endpoints again to confirm that the Pod IP addresses are now registered. The Kubernetes control plane populates these addresses immediately once the labels match, without requiring a Pod restart.</p>
+<pre data-lang="bash"><code>kubectl get endpoints web-service -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME          ENDPOINTS                       AGE
+web-service   10.244.0.15:80,10.244.0.16:80   2m</code></pre>
+<h3>Step 6: Clean up the demo resources</h3>
+<p>Remove the <code>demo</code> namespace to delete all resources created during this tutorial. Cleaning up prevents orphan workloads from consuming resources in your cluster.</p>
+<pre data-lang="bash"><code>kubectl delete namespace demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace "demo" deleted</code></pre>
+<h3>Why this matters</h3>
+<p>A Kubernetes Service acts as an internal load balancer, but it does not actively search for Pods by name or deployment ownership. Instead, it relies on an internal loop that queries the cluster for Pods matching its configured <code>selector</code>.</p>
+<p>When a Pod matches, the control plane places the Pod IP and port into the corresponding <code>Endpoints</code> resource. If the labels differ by even one character or case mismatch, the Pod is treated as completely non-existent by that Service. Restarting Pods re-creates the exact same mismatch and leaves the Service empty.</p>
+<h3>Common mistakes</h3>
+<ul><li>Editing labels on a running Pod manually: The Pod temporarily receives traffic, but future Pods created by the Deployment revert to the old label and break traffic again. Fix the label in the Deployment template or Service YAML instead.</li><li>Confusing Deployment <code>matchLabels</code> with Service <code>selector</code>: The Deployment selector links the Deployment controller to its Pods, while the Service selector links network traffic to those Pods. They must match the Pod template labels, not each other's metadata.</li><li>Targeting the wrong port: The labels match and endpoints appear, but requests fail with connection refused errors because <code>targetPort</code> in the Service does not match <code>containerPort</code> on the container.</li><li>Assuming Pod readiness issues are label issues: A Pod that matches the selector will still be excluded from endpoints if its readiness probe is failing. Always verify the Pod status is <code>Running</code> and <code>1/1 Ready</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Check <code>kubectl get endpoints &lt;service-name&gt;</code> before doing any Pod restarts.</li><li>Read the selector requirements using <code>kubectl get service &lt;service-name&gt; -o yaml</code>.</li><li>List your Pod labels with <code>kubectl get pods --show-labels</code>.</li><li>Update the Service or Deployment YAML so the selector and template labels match identically.</li><li>Re-check the endpoints list to confirm Pod IP addresses appear automatically.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
