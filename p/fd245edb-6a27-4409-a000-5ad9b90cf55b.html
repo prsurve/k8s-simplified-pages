@@ -1,0 +1,278 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Ping works, the site still won't load, and you just spent an hour blaming DNS. Here is the one test that stops the guessing. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>Ping works, the site still won't load, and you just spent an hour blaming DNS. Here is the one test that stops the guessing.</h1>
+    <div class="caption">Ping replies, but the site still won't load? Ping only checks if the host answers, not whether the port is open. How to test a port in Linux with netcat: the nc -zv command takes two seconds and ends the DNS guessing game.
+
+Takeaway: test the exact port before you blame DNS or the app. Full walkthrough is on YouTube, link in bio.
+
+Which error do you see most, refused or timeout? Comment 'PORT' and I will help.
+—
+@networks.simplified · networking, explained plainly
+
+"Ping works. The website doesn't load. And you just spent an hour blaming DNS. This is the most common trap in network support, and I have fallen into it more than once. Ping replies, so you assume the network is fine, the server is alive, and DNS must be broken. This video shows the one-line test that ends that guessing game, using a small tool called netcat. Ping sends a small test message to an address and waits for an answer to come back. A reply means the machine is reachable and its network stack is awake and responding. That is all ping proves. It says nothing about whether one specific service is listening for connections. Watch the round trip. A ping goes out, the host answers, and the reply comes back. The door opened, and that is all it proved. So a green ping tells you the host is up. It does not tell you that port 443 is accepting connections. Think of an IP address as a hotel building, and a port as a room number on one of its floors. One server can run many services at once, each one behind its own room number, like guests on different floors. Secure web traffic usually uses port 443. Secure shell uses port 22. A database often sits on 5432. A hotel can be open for business while one room stays locked. That is exactly what a closed port looks like. Ping only checks the building. It never tries the room door, so it cannot catch a locked room. To test the room, you need a tool that walks up and tries that exact door on that exact port. That tool is netcat, usually called nc for short, and on most Linux systems it is one install away. Netcat is a small utility that opens raw network connections and can send or receive data over them. On Ubuntu or Debian, first check whether it is already installed by asking the shell where it lives. If nothing prints, install the netcat openbsd package. A basic port test does not need root access at all. Before any data flows, TCP performs a three-way handshake. The client sends SYN, the server replies with SYN and ACK, and the client confirms with ACK. That handshake is the whole trick. If the server answers the SYN, the port is open and something is listening there. If no answer comes back, or the server slams the door at once, the port is either closed, blocked, or filtered. Now let's run the real test. Open a terminal, and we will check the most common secure web port, 443. The z flag tells netcat to scan without sending any data. The v flag asks for verbose output, so you see the result. Type netcat with those flags, then the host name, then the port number, and press enter. Read the result line carefully. Succeeded means the TCP handshake completed, so the port answered and accepted the connection. Notice that this test never sent a web request. It only opened the door, confirmed the room exists, and closed it again. Now picture a firewall. A packet arrives, the rule says drop, and the packet vanishes with no reply. The sender simply waits. Run the same command against a port your firewall blocks, and watch what the terminal does differently this time. After a while the cursor just sits there, and then the command gives up. That quiet wait is the timeout signature. A timeout usually points at a firewall, a security group, or a route that quietly drops traffic somewhere on the way. Now try a port where nothing is listening at all. Port 81 on this host is a good example of a closed door. Connection refused is the opposite. The server received your SYN and replied straight away with a reset. Refused is actually good news. The network path works, and the machine is just not running a service on that port. Compare the two. A reset comes back at once, so the client knows right now that the port is closed to it. So a timeout points at the network path, and a refusal points at the service or the port number it is using. Next, rule out DNS. Ask it for the IP address of the name, so you know whether the name resolves at all. If dig returns an address, DNS did its job. Now you can test that exact address on port 443 directly. Here is the sorting logic. Ping works, the name resolves, and the port test times out. You are now looking at the firewall. Test the raw IP address with netcat to remove DNS from the picture entirely, and see what the port does. If the IP connects but the name fails, the bug is DNS. If both fail, the path or the port is the real problem. If netcat succeeds on 443 but the browser still fails, the problem has moved up to the application itself. Check the application logs, the TLS certificate, and the health check path before you blame the cloud provider. This is where most debugging time gets saved, because you stop guessing and follow one clear path from network to app. Quick recap. Ping only proves the host answers. Use netcat with the z and v flags to test the exact port you need. Succeeded means the port is open. Refused means nothing is serving it. Timeout means something upstream dropped the packets. Then check the name with dig, and test the raw IP, so you can separate name problems from network problems cleanly. If this saved you an hour, comment PORT below with your error and I will reply. Check the pinned post for the cheat sheet. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>PORT</h2><div class="guide"><p>When a website stops responding, engineers instinctively run <code>ping</code>. If replies return, they immediately blame DNS or assume the application crashed, wasting hours chasing the wrong layer of the stack. By the end of this guide, you will be able to verify whether a specific network port is accepting traffic, pinpoint firewalls versus dead services, and isolate DNS failures using lightweight CLI tools.</p>
+<h3>Step 1: Install and verify Netcat</h3>
+<p>Ping relies on ICMP, which only tests whether a server's operating system responds at Layer 3; it tells you nothing about whether a web server is listening on Layer 4. To test specific TCP ports without sending actual application payloads, you need <code>netcat</code> (<code>nc</code>). Verify whether <code>netcat</code> is installed on your Linux machine and install the OpenBSD variant if it is missing.</p>
+<pre data-lang="bash"><code>which nc || sudo apt-get update &amp;&amp; sudo apt-get install -y netcat-openbsd</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>/usr/bin/nc</code></pre>
+<h3>Step 2: Test an open port with Netcat</h3>
+<p>Before application data flows, TCP must complete a three-way handshake (<code>SYN</code>, <code>SYN-ACK</code>, <code>ACK</code>). Run <code>nc</code> with <code>-z</code> (zero-I/O mode, scanning without sending payload) and <code>-v</code> (verbose output) to initiate and close this handshake against an active service like <code>example.com</code> on HTTPS port <code>443</code>.</p>
+<pre data-lang="bash"><code>nc -zv example.com 443</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Connection to example.com (93.184.216.34) 443 port [tcp/https] succeeded!</code></pre>
+<h3>Step 3: Identify a closed port via Connection Refused</h3>
+<p>When your packet reaches the destination machine but no process is listening on that port, the operating system's kernel immediately returns a TCP <code>RST</code> (reset) packet. Test port <code>81</code> on <code>example.com</code> to see how an immediate rejection looks when the network path is fully functional.</p>
+<pre data-lang="bash"><code>nc -zv example.com 81</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>nc: connect to example.com (93.184.216.34) port 81 (tcp) failed: Connection refused</code></pre>
+<h3>Step 4: Identify a blocked port via Timeout</h3>
+<p>When a network firewall, cloud security group, or routing table drops your packets, no rejection packet is sent back; the sender simply waits until the command gives up. Test a port blocked by upstream network security or add a small timeout flag (<code>-w 3</code> for three seconds) to detect a silent drop without waiting indefinitely.</p>
+<pre data-lang="bash"><code>nc -zv -w 3 10.0.0.12 443</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>nc: connect to 10.0.0.12 port 443 (tcp) timed out: Operation now in progress</code></pre>
+<h3>Step 5: Separate DNS resolution from port reachability</h3>
+<p>Engineers often confuse name resolution failures with network connectivity problems. Use <code>dig</code> with <code>+short</code> to verify if the domain resolves to an IP address, then immediately point <code>nc</code> directly at that returned IP address to eliminate DNS from the equation entirely.</p>
+<pre data-lang="bash"><code>dig +short example.com &amp;&amp; nc -zv 93.184.216.34 443</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>93.184.216.34
+Connection to 93.184.216.34 443 port [tcp/https] succeeded!</code></pre>
+<h3>Why this matters</h3>
+<p>Network troubleshooting follows an order of operations: Layer 3 (Host Reachability), Layer 4 (Transport/Port Availability), and Layer 7 (Application/DNS/TLS).</p>
+<p>A green <code>ping</code> only proves the machine's IP stack answers ICMP echo requests; it does not check if Nginx, Apache, or your database process is running. Interpreting the difference between <strong>Connection refused</strong> (Layer 4 arrived, host rejected) and <strong>Connection timed out</strong> (packet discarded in transit) allows you to determine whether to log into the application server to restart a dead service or log into your cloud provider to fix a security group rule.</p>
+<h3>Common mistakes</h3>
+<ul><li>Relying on <code>ping</code> to verify web applications: Ping uses ICMP, not TCP. Many enterprise firewalls block ICMP while leaving port 443 open, or allow ICMP while the web server daemon is dead. Always test the specific TCP port with <code>nc -zv</code>.</li><li>Confusing connection timeouts with connection refusals: A timeout means packets are being silently dropped by an intermediate firewall, security group, or missing route. A refusal means the packet reached the target machine, but no process is bound to that port.</li><li>Blaming DNS before testing the raw IP: If <code>nc -zv domain.com 443</code> fails, do not immediately edit zone files. Query the address with <code>dig</code>, then run <code>nc -zv &lt;ip&gt; 443</code>. If the IP connects, the problem is DNS; if both fail, the problem is network or firewall routing.</li><li>Testing application logic with Netcat: Netcat only establishes and terminates the raw TCP three-way handshake when using <code>-z</code>. If <code>nc</code> succeeds but a browser still returns errors, your issue lies at Layer 7 (TLS certificate expiry, HTTP 502 Bad Gateway, or reverse proxy configuration).</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Install <code>netcat-openbsd</code> to enable Layer 4 TCP port scanning from your command line.</li><li>Run <code>nc -zv &lt;host&gt; &lt;port&gt;</code> to complete a fast TCP handshake without sending data.</li><li>Interpret <strong>Connection refused</strong> as a reachable machine with a stopped or misconfigured service.</li><li>Interpret <strong>timed out</strong> as a dropped packet caused by a firewall rule, security group, or dead route.</li><li>Query the domain with <code>dig +short</code> and test the bare IP address to isolate DNS issues from network blocks.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
