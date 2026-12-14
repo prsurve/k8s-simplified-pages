@@ -1,0 +1,344 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Three weeks into my Red Hat exam prep, I realized I'd been practicing on the wrong operating system. — everything.linux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0E0C09;
+    color: #EDE7DA;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8C8474;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #F5A524;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #F5A524;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #FFD08A;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #2A251B;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFD08A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #F5A524;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #FFD08A; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #17140E;
+    color: #FFD08A;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #17140E;
+    border: 1px solid #2A251B;
+    border-left: 3px solid #F5A524;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #EDE7DA;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #8C8474;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #8C8474;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #FFD08A;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #17140E;
+    border: 1px solid #2A251B;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #EDE7DA;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #2A251B;
+    color: #FFD08A;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-cursor scanlines">
+    <div class="brand"><span class="dot"></span><span>everything.linux</span></div>
+    <div class="accent"></div>
+    <div class="kicker">career</div>
+    <h1>Three weeks into my Red Hat exam prep, I realized I'd been practicing on the wrong operating system.</h1>
+    <div class="caption">Three weeks into RHCSA prep and I was practicing on the wrong operating system.
+
+If you're studying for the RHCSA exam on Ubuntu, check the exam objectives first. They name the Red Hat version. Run cat /etc/os-release on your lab, and if the ID line says ubuntu, spin up a Rocky or AlmaLinux VM that matches the major version.
+
+Takeaway: your lab has to match the job's OS, not just the Linux you already like.
+
+Comment 'RHEL' and I'll send the VM setup guide. Which distro is your practice machine running?
+—
+@everything.linux · Linux, explained from the terminal up
+
+"Three weeks into exam prep, and every command you practice runs on Ubuntu. The exam runs somewhere else. Before you touch a lab, check the job posting or the exam objectives. They name the distro and the version. Now run the cat command on the os release file. It tells you exactly what you're running. That file is plain text. Programs read its ID line to decide which package manager to use. On Rocky Linux or AlmaLinux, the ID line changes, and a family line still points back to Red Hat Enterprise Linux. Try the Red Hat package tool on that Ubuntu lab, and it simply isn't installed. You just burned an hour on the wrong tool. The fix is boring. Spin up a Rocky Linux or AlmaLinux VM, match the major version, and practice there. Rule: your lab matches the job's OS, major version included. Comment 'RHEL' and I'll send you the VM setup guide. Follow Everything Linux for more Linux explained in plain English."</div>
+    <section class="reply"><h2>RHEL</h2><div class="guide"><p>By the end of this guide, you will know how to inspect your current operating system, verify its upstream lineage, and build a local practice environment that directly matches enterprise Red Hat environments. Studying for certifications like the RHCSA on an incompatible distribution builds muscle memory for tools you cannot use on test day. Aligning your practice machine to the target platform ensures the commands, package managers, and system paths you learn work identically in production.</p>
+<h3>Step 1: Inspect your current distribution release</h3>
+<p>Check the <code>/etc/os-release</code> file to see the exact distribution, version, and family of the machine you are currently logged into. Software installers, configuration scripts, and administrators rely on this standard file to determine what platform features are available.</p>
+<pre data-lang="bash"><code>cat /etc/os-release</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME="Ubuntu"
+VERSION="22.04.4 LTS (Jammy Jellyfish)"
+ID=ubuntu
+ID_LIKE=debian
+PRETTY_NAME="Ubuntu 22.04.4 LTS"
+VERSION_ID="22.04"
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=jammy</code></pre>
+<h3>Step 2: Test for the Red Hat package manager</h3>
+<p>Attempt to query software packages using <code>dnf</code>, the native package manager used across modern Red Hat Enterprise Linux systems and its downstream rebuilds. If you are accidentally running on an Ubuntu or Debian system, this command fails immediately because those platforms use <code>apt</code> and <code>dpkg</code> instead.</p>
+<pre data-lang="bash"><code>dnf --version</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Command 'dnf' not found, but can be installed with:
+sudo apt install dnf</code></pre>
+<h3>Step 3: Spin up a compatible Enterprise Linux environment</h3>
+<p>Use a free, binary-compatible distribution such as <strong>Rocky Linux</strong> or <strong>AlmaLinux</strong> matching the major version of your target exam or job requirement. Launch an interactive AlmaLinux 9 container using <code>podman</code> or <code>docker</code> so you can practice directly inside an enterprise-grade userspace without repartitioning your drive.</p>
+<pre data-lang="bash"><code>podman run -it --name rh-practice almalinux:9 /bin/bash</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Trying to pull docker.io/library/almalinux:9...
+Getting image source signatures
+Copying blob sha256:a6b83f3e2db77074e054fa8dbdb27a92cf99a8cb3725bebf7e5595bc098cce71
+Copying config sha256:d5415bf3c6e932ba61b17e43685fba39678e727e0ff83aa2b1cb56c80881ceef
+Writing manifest to image destination
+[root@d5415bf3c6e9 /]# </code></pre>
+<h3>Step 4: Verify the upstream distribution identity</h3>
+<p>Inspect the <code>/etc/os-release</code> file inside your new environment to confirm it inherits the enterprise lineage. Notice that while the <code>ID</code> line reflects the community distribution, the <code>ID_LIKE</code> parameter explicitly includes <code>rhel</code> and <code>fedora</code>.</p>
+<pre data-lang="bash"><code>cat /etc/os-release</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME="AlmaLinux"
+VERSION="9.4 (Seafoam Ocelot)"
+ID="almalinux"
+ID_LIKE="rhel centos fedora"
+VERSION_ID="9.4"
+PLATFORM_ID="platform:el9"
+PRETTY_NAME="AlmaLinux 9.4 (Seafoam Ocelot)"
+ANSI_COLOR="0;34"
+LOGO="almalinux-logo-icon"
+CPE_NAME="cpe:/o:almalinux:almalinux:9::baseos"
+HOME_URL="https://almalinux.org/"
+DOCUMENTATION_URL="https://wiki.almalinux.org/"
+SUPPORT_URL="https://almalinux.org/support"
+BUG_REPORT_URL="https://bugs.almalinux.org/"
+ALMALINUX_MANTISBT_PROJECT="AlmaLinux-9"
+ALMALINUX_MANTISBT_PROJECT_VERSION="9.4"
+REDHAT_SUPPORT_PRODUCT="AlmaLinux"
+REDHAT_SUPPORT_PRODUCT_VERSION="9.4"</code></pre>
+<h3>Step 5: Install and verify core enterprise packages</h3>
+<p>Practice real system tasks using <code>dnf</code> by installing the <code>nginx</code> web server package directly from the enterprise repositories. This confirms repository metadata synchronization, package signature validation, and binary installation behave exactly as they would on a production server.</p>
+<pre data-lang="bash"><code>dnf install -y nginx</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>AlmaLinux 9 - BaseOS                            2.3 MB/s | 2.2 MB     00:00    
+AlmaLinux 9 - AppStream                         3.1 MB/s | 3.4 MB     00:01    
+Dependencies resolved.
+================================================================================
+ Package          Architecture   Version                 Repository        Size
+================================================================================
+Installing:
+ nginx            x86_64         1:1.20.1-16.el9_3.1     appstream         38 k
+Installing dependencies:
+ almalinux-logos  x86_64         90.5-2.el9              appstream         14 k
+ nginx-core       x86_64         1:1.20.1-16.el9_3.1     appstream        569 k
+ nginx-filesystem noarch         1:1.20.1-16.el9_3.1     appstream        8.4 k
+
+Transaction Summary
+================================================================================
+Install  4 Packages
+
+Total download size: 629 k
+Installed size: 1.8 M
+Downloading Packages:
+Running transaction check
+Transaction test succeeded.
+Running transaction
+  Installing : nginx-filesystem-1:1.20.1-16.el9_3.1.noarch                  1/4 
+  Installing : almalinux-logos-90.5-2.el9.x86_64                            2/4 
+  Installing : nginx-core-1:1.20.1-16.el9_3.1.x86_64                        3/4 
+  Installing : nginx-1:1.20.1-16.el9_3.1.x86_64                            4/4 
+  Verifying  : nginx-1:1.20.1-16.el9_3.1.x86_64                            1/4 
+
+Installed:
+  almalinux-logos-90.5-2.el9.x86_64         nginx-1:1.20.1-16.el9_3.1.x86_64   
+  nginx-core-1:1.20.1-16.el9_3.1.x86_64     nginx-filesystem-1:1.20.1-16.el9_3.1.noarch
+
+Complete!</code></pre>
+<h3>Why this matters</h3>
+<p>Operating systems in the Linux family share a kernel, but their user-facing tooling varies significantly across ecosystems. Debian-based systems like Ubuntu use <code>apt</code>, store network configuration in Netplan YAML files, and place Apache configs under <code>/etc/apache2/</code>. Enterprise Linux systems use <code>dnf</code>, store network device states in NetworkManager keyfiles under <code>/etc/NetworkManager/system-connections/</code>, enforce <strong>SELinux</strong> out of the box, and organize web server paths under <code>/etc/nginx/</code> or <code>/etc/httpd/</code>. Practicing on the wrong distribution trains your fingers on configuration files and administration tools that do not exist in an enterprise test or production setting.</p>
+<h3>Common mistakes</h3>
+<ul><li>Practicing Red Hat administrative tasks on Ubuntu: You try to run <code>systemctl</code> against service names that differ, or attempt to manage firewalls with <code>ufw</code> instead of <code>firewalld</code>. Fix this by spinning up an AlmaLinux or Rocky Linux VM or container that strictly mirrors enterprise tooling.</li><li>Installing the <code>dnf</code> package via <code>apt</code> on Ubuntu: You see a suggestion from your shell to install <code>dnf</code> with <code>sudo apt install dnf</code>, which leads to broken metadata lookups because there are no native RPM repositories configured on Debian. Fix this by switching operating systems entirely rather than forcing foreign package managers onto Debian.</li><li>Mismatching major release versions: You build a lab on version 8 when your target exam or workplace runs version 9, leading to deprecated network commands like <code>nmcli</code> syntax variations or absent system defaults. Fix this by checking the official exam objectives and pulling the matching image version tag such as <code>almalinux:9</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Check your distribution data in <code>/etc/os-release</code> to verify your baseline system.</li><li>Confirm whether native enterprise tools like <code>dnf</code> exist in your path.</li><li>Launch a dedicated AlmaLinux or Rocky Linux environment matching your target major version.</li><li>Verify the <code>ID_LIKE</code> field contains <code>rhel</code> to confirm upstream compatibility.</li><li>Practice package management and system configurations using authentic enterprise repositories.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@everything.linux</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/everything.linux/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
