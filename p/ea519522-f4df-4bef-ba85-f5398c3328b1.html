@@ -1,0 +1,293 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Your firewall rule can be perfect and a crafted packet can still walk right past it. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>Your firewall rule can be perfect and a crafted packet can still walk right past it.</h1>
+    <div class="caption">A 21-year-old Linux bug let crafted IPv6 packets slip past firewall rules, and the rules looked perfectly fine.
+
+If you have ever wondered how Linux firewall rules are evaluated, here is the short version: Netfilter and conntrack decide what a packet is, and your rules trust that label. In this flaw, a crafted packet was recorded as UDP port 53 but delivered to port 9999.
+
+So don't just trust the rule you wrote. Run sudo nft list ruleset to see what the kernel really loaded, test with a real connection, and keep the kernel patched. Red Hat suggests disabling IPv6 where you don't need it until updates land.
+
+Takeaway: loaded is not enforced, and enforced is not patched.
+
+Save this as your firewall check routine. Comment 'FIREWALL' and I will break down conntrack next. When did you last test a rule with a real connection?
+
+—
+@networks.simplified · networking explained in plain English
+
+"Your firewall rule says block that port. A specially crafted packet can still walk straight past it, and the firewall never notices. Netfilter is the firewall engine inside the Linux kernel. Tools like nftables and iptables are just front ends that write rules into it. Step one: ask the kernel what it actually loaded, not what your config file says you wanted. What it prints is the truth about your rules. Most firewalls also remember connections. The connection tracker, called conntrack, labels each packet, and many rules simply trust that label, like a bouncer trusting a wristband. Here is the twist. Crafted IPv6 fragments with long extension headers made an internal offset calculation overflow. Conntrack logged the traffic as UDP port 53, which is DNS, but the payload was delivered to port 9999. So test with a real connection from outside. If a port should be closed, try to reach it and watch what happens. A loaded rule is a claim. A failed connection is proof. But know the limit. Tests show your rules work today, not that the kernel underneath is sound. Check your kernel version, and install your distribution's update once it ships. The rule to repeat: loaded is not enforced, and enforced is not patched. Verify, then update. Comment 'FIREWALL' and I will cover conntrack next. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>FIREWALL</h2><div class="guide"><p>By the end of this guide, you will understand how the Linux kernel actually evaluates firewall rules and why a rule file on disk is not proof of security. You will learn how to inspect active kernel rulesets, track stateful connection tables, and actively verify open ports from the outside. This workflow gives you the exact verification habits needed to spot misconfigurations and parser-level bypasses.</p>
+<h3>Why this matters</h3>
+<p>Writing a firewall configuration file in <code>/etc/nftables.conf</code> or using front-end tools like <code>ufw</code> does not enforce traffic filtering on its own. The Linux kernel uses a subsystem called <strong>Netfilter</strong> to filter packets and a state engine called <strong>conntrack</strong> to track active connections. When stateful rules say <code>ct state established accept</code>, your firewall trusts the conntrack engine's interpretation of packet headers completely. If an edge case or crafted packet confuses the kernel parser—such as the historical IPv6 fragment offset bug—the kernel attributes the packet to the wrong port, bypassing your rule entirely.</p>
+<h3>Step 1: Inspect what the kernel actually loaded</h3>
+<p>Check the active Netfilter ruleset directly inside the running kernel instead of trusting your configuration files. This ensures your syntax was compiled correctly and applied to the active packet path on the system.</p>
+<pre data-lang="bash"><code>sudo nft list ruleset</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		iifname "lo" accept
+		tcp dport 22 accept
+		tcp dport 443 accept
+	}
+}</code></pre>
+<h3>Step 2: Inspect connection tracking tables</h3>
+<p>Check what the kernel's state engine is currently tracking to verify how it labels incoming connections. The <code>conntrack</code> utility queries the Netfilter state table directly, showing source, destination, protocol, and port assignments for live sessions.</p>
+<pre data-lang="bash"><code>sudo conntrack -L -p tcp</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>tcp      6 431999 ESTABLISHED src=192.168.1.50 dst=10.0.0.12 sport=51824 dport=443 src=10.0.0.12 dst=192.168.1.50 sport=443 dport=51824 [ASSURED] mark=0 use=1
+conntrack v1.4.6 (conntrack-tools): 1 flow entries have been shown.</code></pre>
+<h3>Step 3: Verify open listening sockets locally</h3>
+<p>Confirm which services are actually bound to network sockets on your system using <code>ss</code>. A firewall rule blocking a port matters only if a process is listening on that port, and knowing your local bindings prevents surprises.</p>
+<pre data-lang="bash"><code>ss -tulpn</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Netid  State   Recv-Q  Send-Q   Local Address:Port   Peer Address:Port  Process
+tcp    LISTEN  0       128            0.0.0.0:22          0.0.0.0:*      users:(("sshd",pid=842,fd=3))
+tcp    LISTEN  0       511            0.0.0.0:443         0.0.0.0:*      users:(("nginx",pid=1120,fd=6))
+tcp    LISTEN  0       128            0.0.0.0:9999        0.0.0.0:*      users:(("app",pid=2045,fd=4))</code></pre>
+<h3>Step 4: Actively test filtering from an external host</h3>
+<p>Run an active probe from a remote client machine against your target host to prove whether traffic is dropped at the boundary. A configuration file claims a port is protected; an active connection attempt confirms whether packets reach the host.</p>
+<pre data-lang="bash"><code>curl -I --connect-timeout 3 https://10.0.0.12:9999</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>curl: (28) Failed to connect to 10.0.0.12 port 9999 after 3001 ms: Couldn't connect to server</code></pre>
+<h3>Step 5: Check your kernel release and package status</h3>
+<p>Verify your operating system kernel version to ensure that deep packet parsing bugs and Netfilter vulnerabilities are patched. Firewall logic lives in kernel space, meaning application updates cannot protect you if the underlying kernel is outdated.</p>
+<pre data-lang="bash"><code>uname -r</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>6.8.0-48-generic</code></pre>
+<h3>Common mistakes</h3>
+<ul><li>Editing a configuration file like <code>/etc/nftables.conf</code> without reloading it. The symptom is that your rules appear correct in your text editor, but traffic is not blocked. Fix this by running <code>sudo nft -f /etc/nftables.conf</code> and validating with <code>sudo nft list ruleset</code>.</li><li>Testing firewall rules from <code>localhost</code> instead of a remote client. The symptom is that traffic succeeds unexpectedly because local loopback traffic hits the <code>iifname "lo" accept</code> chain instead of your external interface rules. Fix this by sending probe traffic from an external machine on the same subnet or internet route.</li><li>Assuming an internal service is safe because the firewall rule exists, while leaving IPv6 completely unconfigured. The symptom is that an attacker bypasses rules over <code>::1</code> or public IPv6 addresses because rules only covered IPv4. Fix this by using <code>inet</code> family tables in nftables, which filter both IPv4 and IPv6 uniformly.</li><li>Blindly trusting stateful rules without auditing connection tracking behavior. The symptom is packets bypassing port blocks because conntrack tagged them under an overly permissive helper or state label. Fix this by auditing active conntrack table entries with <code>conntrack -L</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Query Netfilter directly with <code>sudo nft list ruleset</code> to verify loaded kernel logic.</li><li>Inspect how the kernel classifies active connections using <code>sudo conntrack -L</code>.</li><li>Check all local process bindings with <code>ss -tulpn</code> to know what can receive traffic.</li><li>Test reachability from an external client using <code>curl</code> or a raw socket probe.</li><li>Verify the kernel version with <code>uname -r</code> to confirm known parser vulnerabilities are patched.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
