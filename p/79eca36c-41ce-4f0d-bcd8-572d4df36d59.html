@@ -1,0 +1,295 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I gave the vendor the right IP. They still blocked me for three days. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>I gave the vendor the right IP. They still blocked me for three days.</h1>
+    <div class="caption">I gave the vendor the right IP. They still blocked me for three days.
+
+IP allowlist not working? The address from ip -br addr on your server is private. The internet sees your NAT gateway's public IP instead.
+
+Run curl -s ifconfig.me from the same server that makes the call. That output is the one to allowlist.
+
+Takeaway: allowlist what the internet sees, not what your interface says.
+
+Save this for your next vendor onboarding. Comment 'ALLOWLIST' if this has bitten you. What was your worst 403 mystery?
+
+—
+@networks.simplified · networking explained in plain English
+
+"The vendor says your IP is not allowlisted. But you gave them the right one. Three days of four oh three errors. So here is what I did. I ran the address command on my server, copied that IP, and emailed it to the vendor. That address starts with ten, so it is private. On the way out, a gateway swaps your source address for its own public one. The vendor only ever sees that. Now ask the outside world. From that same server, request a what-is-my-IP page. The answer is a completely different address. That is what landed in the vendor's logs. Their firewall saw a stranger who was not on the list, and answered with four oh three. Send the vendor that address instead. And make sure it is a fixed public address on your gateway, or it can quietly change under you. The rule: allowlist what the internet sees, not what your interface says. Comment ALLOWLIST if this has bitten you. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>ALLOWLIST</h2><div class="guide"><p>When you integrate with an external payment gateway, a SaaS provider, or a partner API, they often ask for your IP address to add to an allowlist. Giving them the wrong address leads to silent drop-offs or instant HTTP 403 Forbidden errors that can stall a launch for days. By the end of this guide, you will be able to pinpoint your true outbound public IP directly from your host, confirm your traffic paths, and hand over the exact IP the vendor's firewall expects.</p>
+<h3>Step 1: Inspect your local network interfaces</h3>
+<p>Check the IP address assigned directly to your server's network adapter to understand what your host thinks its identity is. In modern Linux distributions, you do this with the <code>ip</code> tool.</p>
+<pre data-lang="bash"><code>ip -br addr show</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             UP             10.0.1.45/24 fe80::4001:aff:fe90:2d/64 </code></pre>
+<p>The output shows interface <code>eth0</code> has the address <code>10.0.1.45</code>. Any address beginning with <code>10.</code>, <code>172.16.</code> through <code>172.31.</code>, or <code>192.168.</code> is an <strong>RFC 1918 private address</strong>. Routers on the public internet drop packets destined for these addresses immediately, which means this is never the address an outside vendor sees.</p>
+<h3>Step 2: Query the outside world to discover your egress IP</h3>
+<p>To see the exact IP address your packets carry when they touch the internet, you must make an outbound request to an external reflection service. Run <code>curl</code> against a public IP lookup endpoint from the exact server that will communicate with the vendor.</p>
+<pre data-lang="bash"><code>curl -s https://ifconfig.me</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>198.51.100.24</code></pre>
+<p>The address returned (<code>198.51.100.24</code>) is your <strong>egress IP</strong>. Between your virtual machine and the internet sits a router, firewall, or NAT gateway performing Network Address Translation (<strong>NAT</strong>). It strips away your private source IP (<code>10.0.1.45</code>) and replaces it with its own public IP (<code>198.51.100.24</code>) before forwarding the packet to the destination.</p>
+<h3>Step 3: Trace the default route to find your gateway</h3>
+<p>Verify how your host routes packets outbound so you can identify the local gateway handling the handoff. Look up the kernel routing table entry for general internet traffic.</p>
+<pre data-lang="bash"><code>ip route get 1.1.1.1</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>1.1.1.1 via 10.0.1.1 dev eth0 src 10.0.1.45 uid 1000 
+    cache </code></pre>
+<p>This confirms your traffic departs through interface <code>eth0</code> and hits <code>10.0.1.1</code> as the next hop. In a cloud environment like AWS, GCP, or Azure, <code>10.0.1.1</code> forwards your packet to a managed NAT gateway or an internet gateway where the translation to <code>198.51.100.24</code> occurs.</p>
+<h3>Step 4: Test connectivity against the vendor endpoint</h3>
+<p>Simulate the actual API call to the vendor's endpoint to verify whether your traffic is reaching them and whether their firewall blocks you. We use <code>curl</code> with verbose output to inspect the HTTP response code and the TLS handshake.</p>
+<pre data-lang="bash"><code>curl -Iv https://api.example.com/v1/health</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>*   Trying 203.0.113.10:443...
+* Connected to api.example.com (203.0.113.10) port 443
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+&gt; HEAD /v1/health HTTP/2
+&gt; Host: api.example.com
+&gt; User-Agent: curl/7.88.1
+&gt; Accept: */*
+&gt; 
+&lt; HTTP/2 403 
+&lt; content-type: application/json
+&lt; date: Mon, 16 Oct 2023 10:14:02 GMT
+&lt; </code></pre>
+<p>The handshake succeeded, but the server returned <code>HTTP/2 403</code>. This proves your network path is clear, but their application or edge firewall rejected your request because <code>198.51.100.24</code> is not on their allowlist. Once the vendor adds <code>198.51.100.24</code>, re-running this command will return <code>HTTP/2 200</code>.</p>
+<h3>Why this matters</h3>
+<p>Firewalls operate on layer 3 and layer 4 packet headers. When your packet leaves your VPC or corporate network, NAT replaces your private IP with a public IP so replies can find their way back to you. The receiving firewall inspects the source IP in the IP header of the incoming packet. If you give the vendor your private IP (<code>10.0.1.45</code>), their firewall will look for a packet coming from <code>10.0.1.45</code>. Since that address never reaches the public internet, the vendor will never see a match, and every single request will fail with an authorization or connection error.</p>
+<h3>Common mistakes</h3>
+<ul><li>Providing the interface IP: The user runs <code>ip addr</code> or <code>ifconfig</code>, sends a <code>10.x.x.x</code> or <code>172.x.x.x</code> address to the vendor, and receives continuous 403 Forbidden errors. Fix: Run <code>curl -s https://ifconfig.me</code> from the production host to find the translated public IP.</li><li>Running the check from the wrong machine: A developer runs <code>curl ifconfig.me</code> from their local laptop on office Wi-Fi instead of running it on the production server. The vendor allowlists the office IP, and the production server remains blocked. Fix: SSH directly into the instance making the API calls (<code>web-1</code>) and run the discovery command there.</li><li>Overlooking dynamic egress IPs: The server sits in a public subnet without a static Elastic IP, or behind a NAT gateway that rotates addresses. The allowlist works for a week, then suddenly breaks after an instance restart. Fix: Attach a static public IP (such as an AWS Elastic IP or GCP Static External IP) to your NAT gateway or instance before submitting it to the vendor.</li><li>Multiple outbound NAT gateways: A cluster spread across three availability zones uses three separate NAT gateways, each with its own public IP. Requests succeed intermittently depending on which zone sends the request. Fix: Check your cloud infrastructure configuration, find all NAT gateway public IPs, and submit the entire set (or CIDR block) to the vendor.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Run <code>ip -br addr show</code> to identify your local network interface and check if your assigned IP is private.</li><li>Query an outside mirror using <code>curl -s https://ifconfig.me</code> to reveal the public IP address the internet actually sees.</li><li>Check your kernel routing table using <code>ip route get 1.1.1.1</code> to confirm which interface and local gateway handle outbound packets.</li><li>Test the remote vendor endpoint with <code>curl -Iv</code> to distinguish between network-level timeouts and application-level 403 rejections.</li><li>Provide the external egress IP to the vendor and ensure that IP is statically reserved in your cloud provider.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
