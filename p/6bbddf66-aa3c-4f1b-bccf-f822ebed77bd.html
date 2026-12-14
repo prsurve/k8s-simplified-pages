@@ -1,0 +1,320 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>SSH logs in fine, then freezes the second you print a long file. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>SSH logs in fine, then freezes the second you print a long file.</h1>
+    <div class="caption">SSH logged in fine, then froze the moment I printed a long file.
+
+If SSH hangs on large output but small commands work, it's usually an MTU problem. Here's how to find path MTU with ping: run ping -M do -s 1472 &lt;host&gt;, lower the size until replies return, then add 28 bytes.
+
+Takeaway: works small, hangs big? Check the MTU.
+
+Save this for your next 'it connects but hangs' ticket. Comment 'MTU' if this has bitten you. What was your worst one?
+
+—
+@networks.simplified · Networking, explained in plain English.
+
+"S S H logs in fine. Small commands work. Then you print a long file and everything freezes. Login is tiny. Long output fills every packet to the limit. Small packets pass. Full size ones vanish. Every link has a maximum packet size, the M T U. One hop on your path allows only fourteen fifty. Your bigger packet hits it and is dropped, silently. Prove it with ping. Set don't fragment, payload fourteen seventy-two. That's a full fifteen hundred byte packet. No reply means too big. Now lower the size step by step until replies come back. Here, fourteen twenty-two finally works. That's your largest payload. Add twenty-eight bytes for the headers. Fourteen twenty-two plus twenty-eight is fourteen fifty. That's your real path M T U. I once lost an afternoon to this on a V P N tunnel. Everything looked healthy, except long output. Setting the M T U to fourteen fifty fixed it. Rule: works small, hangs big, check M T U. Comment M T U if it bit you. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>MTU</h2><div class="guide"><p>By the end of this guide you will be able to prove that a path MTU problem is behind an SSH session that logs in fine but freezes on large output, measure the real path MTU with <code>ping</code>, and apply a fix. This matters because "it connects but hangs" tickets waste hours when nothing looks broken, and MTU is one of the first things worth checking.</p>
+<h3>Why this matters</h3>
+<p>Every network link has a <strong>maximum transmission unit (MTU)</strong>: the largest packet it will carry. Ethernet is usually 1500 bytes. VPN tunnels, PPPoE links and some cloud overlays add headers, so one hop on your path may only allow 1450.</p>
+<p>A login and a short command like <code>ls</code> produce tiny packets, so they pass. Printing a long file fills packets to the maximum size. If one of those hits a hop with a smaller MTU and the packet is marked "don't fragment", it gets dropped. Normally the router sends back an ICMP "fragmentation needed" message, but firewalls often block ICMP, so the sender never learns and just retries forever. The session freezes.</p>
+<h3>Step 1: Reproduce the symptom</h3>
+<p>First confirm the pattern: small output works, big output hangs. This tells you the problem depends on packet size, not on authentication or the server being down.</p>
+<pre data-lang="bash"><code>ssh admin@web-1 'echo hello'
+ssh admin@web-1 'seq 1 20000'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>hello
+1
+2
+3
+...
+4127
+4128</code></pre>
+<p>The first command returns instantly. The second prints some numbers and then stalls, and you have to press <code>Ctrl+C</code>. Your numbers will differ, but a stall partway through is the sign.</p>
+<h3>Step 2: Test a full-size packet with don't fragment</h3>
+<p>Send a ping that carries a 1472-byte payload and forbids fragmentation. 1472 bytes of payload plus 28 bytes of headers (20 for IP, 8 for ICMP) makes a full 1500-byte packet. The <code>-M do</code> flag sets the don't-fragment bit, so an oversized packet is dropped or rejected instead of being quietly split.</p>
+<pre data-lang="bash"><code>ping -M do -s 1472 -c 3 10.0.0.12</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>PING 10.0.0.12 (10.0.0.12) 1472(1500) bytes of data.
+
+--- 10.0.0.12 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2050ms</code></pre>
+<p>No replies means the full-size packet cannot get through. In some setups you will instead see <code>Frag needed and DF set (mtu = 1450)</code>, which hands you the answer directly. If the path hides it, continue to the next step.</p>
+<h3>Step 3: Lower the size until replies return</h3>
+<p>Now step the payload down and retry. Each failure means the packet is still too big. The first size that gets replies is your largest working payload.</p>
+<pre data-lang="bash"><code>ping -M do -s 1450 -c 2 10.0.0.12
+ping -M do -s 1430 -c 2 10.0.0.12
+ping -M do -s 1422 -c 2 10.0.0.12</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>PING 10.0.0.12 (10.0.0.12) 1450(1478) bytes of data.
+--- 10.0.0.12 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1024ms
+
+PING 10.0.0.12 (10.0.0.12) 1430(1458) bytes of data.
+--- 10.0.0.12 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1025ms
+
+PING 10.0.0.12 (10.0.0.12) 1422(1450) bytes of data.
+64 bytes from 10.0.0.12: icmp_seq=1 ttl=62 time=4.12 ms
+64 bytes from 10.0.0.12: icmp_seq=2 ttl=62 time=3.98 ms
+--- 10.0.0.12 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1002ms</code></pre>
+<p>Payload 1422 works, so that is your ceiling. To save time, jump in big steps first, then narrow down by 10 or 2 bytes near the edge. Note that real replies on some systems print the full payload size, for example <code>1430 bytes from ...</code>. Either way, replies mean success.</p>
+<h3>Step 4: Add 28 bytes to get the path MTU</h3>
+<p>The ping payload does not include the IP and ICMP headers, so add them back. That total is the largest packet the path will carry.</p>
+<pre data-lang="bash"><code>echo $((1422 + 28))</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>1450</code></pre>
+<p>Your path MTU is <strong>1450</strong>. That matches the hop with the smaller limit, a VPN tunnel in this example.</p>
+<h3>Step 5: Apply the fix and verify</h3>
+<p>Set the interface MTU on the client to the measured value so your packets fit from the start. First find the interface name, then lower its MTU.</p>
+<pre data-lang="bash"><code>ip link show dev eth0
+sudo ip link set dev eth0 mtu 1450
+ip link show dev eth0</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>2: eth0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc fq_codel state UP mode DEFAULT group default qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+2: eth0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1450 qdisc fq_codel state UP mode DEFAULT group default qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff</code></pre>
+<p>Replace <code>eth0</code> with your own interface name if it differs. This change is lost on reboot, so make it permanent in your network config once confirmed. Now retry the big output:</p>
+<pre data-lang="bash"><code>ssh admin@web-1 'seq 1 20000' | tail -n 2</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>19999
+20000</code></pre>
+<p>The full output arrives and the session no longer freezes.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Forgetting the 28 bytes.</strong> Symptom: you set the MTU to 1422 and throughput is needlessly low. Fix: add 28 to the working ping payload to get the real MTU.</li><li><strong>Leaving out <code>-M do</code>.</strong> Symptom: every ping succeeds even at huge sizes, because the packet is fragmented along the way. Fix: always set don't fragment on Linux with <code>-M do</code>.</li><li><strong>Testing with only one size.</strong> Symptom: you conclude "ping works" with a small default ping. Fix: test near 1472 and walk downward.</li><li><strong>Blaming SSH.</strong> Symptom: you restart <code>sshd</code> and nothing changes. Fix: if small works and big hangs, test MTU before touching the server.</li><li><strong>Fixing only one side.</strong> Symptom: uploads work but downloads hang, or the reverse. Fix: check the path from both ends and set the MTU on the tunnel or interface that causes the limit.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Reproduce: small commands work, long output hangs.</li><li>Ping with <code>-M do -s 1472</code> to test a full 1500-byte packet.</li><li>Lower the <code>-s</code> size until replies return.</li><li>Add 28 bytes to the largest working payload to get the path MTU.</li><li>Set the interface MTU with <code>ip link set</code> and retest the long output.</li></ol>
+<p>Rule to remember: works small, hangs big, check the MTU.</p></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
