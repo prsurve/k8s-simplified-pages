@@ -1,0 +1,298 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Part 35: Namespaces split one cluster by team or environment. Use -n to work in one. Default is just one of them. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>Part 35: Namespaces split one cluster by team or environment. Use -n to work in one. Default is just one of them.</h1>
+    <div class="caption">Part 35 of k8s-from-zero: Kubernetes namespaces, in one sentence.
+
+A namespace is a named section inside one cluster. It groups and isolates resources by team or environment, so two teams can both have a pod called web without clashing. Add -n and the name to work in one, and remember that default is just one of them.
+
+Takeaway: namespaces group and isolate, -n picks one, default is only one namespace.
+
+Save this for when your cluster gets crowded. Next up is Part 36, ConfigMaps. Comment 'NAMESPACE' if you want the cheat sheet. What would you name your first namespace?
+
+—
+@k8s.simplified · Kubernetes, simplified.</div>
+    <section class="reply"><h2>NAMESPACE</h2><div class="guide"><p>By the end of this guide, you will understand how Kubernetes namespaces partition a single cluster, how to create them, and how to deploy workloads into them using <code>kubectl</code>. You will see how namespaces eliminate name collisions so different teams or environments can run side-by-side safely. Mastering namespaces is the foundation for multi-tenancy, clean cluster organization, and granular access control.</p>
+<h3>Step 1: Inspect the built-in namespaces</h3>
+<p>Every fresh Kubernetes cluster starts with pre-configured namespaces that isolate core system components from your application workloads. Check the existing namespaces to see what Kubernetes provides out of the box.</p>
+<pre data-lang="bash"><code>kubectl get namespaces</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME              STATUS   AGE
+default           Active   12d
+kube-node-lease   Active   12d
+kube-public       Active   12d
+kube-system       Active   12d</code></pre>
+<h3>Step 2: Create custom namespaces for team isolation</h3>
+<p>Create dedicated namespaces using <code>kubectl create namespace</code> so that separate teams or environments have their own isolated workspace. In this step, you will create two namespaces: <code>team-a</code> and <code>team-b</code>.</p>
+<pre data-lang="bash"><code>kubectl create namespace team-a
+kubectl create namespace team-b</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/team-a created
+namespace/team-b created</code></pre>
+<h3>Step 3: Deploy workloads with identical names across namespaces</h3>
+<p>Within a single namespace, resource names must be unique, but across different namespaces, names can overlap without conflict. Deploy an NGINX pod named <code>web</code> into <code>team-a</code> and another pod named <code>web</code> into <code>team-b</code> to observe this isolation.</p>
+<pre data-lang="bash"><code>kubectl run web --image=nginx:1.27 -n team-a
+kubectl run web --image=nginx:1.27 -n team-b</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>pod/web created
+pod/web created</code></pre>
+<h3>Step 4: Query resources inside specific namespaces</h3>
+<p>Commands like <code>kubectl get pods</code> only search the <code>default</code> namespace unless you explicitly tell <code>kubectl</code> where to look. Use the <code>-n</code> (or <code>--namespace</code>) flag to target a specific namespace, or use <code>-A</code> to view resources across the entire cluster.</p>
+<pre data-lang="bash"><code>kubectl get pods -n team-a</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME   READY   STATUS    RESTARTS   AGE
+web    1/1     Running   0          45s</code></pre>
+<p>Now list all pods across all namespaces to verify both pods are running simultaneously without clashing:</p>
+<pre data-lang="bash"><code>kubectl get pods -A -l run=web</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAMESPACE   NAME   READY   STATUS    RESTARTS   AGE
+team-a      web    1/1     Running   0          72s
+team-b      web    1/1     Running   0          68s</code></pre>
+<h3>Step 5: Change your active namespace context</h3>
+<p>Typing <code>-n &lt;namespace&gt;</code> on every command becomes tedious when you work exclusively inside one team or project for extended periods. You can set the default namespace for your current <code>kubectl</code> context so subsequent commands target it automatically.</p>
+<pre data-lang="bash"><code>kubectl config set-context --current --namespace=team-a
+kubectl get pods</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Context "minikube" modified.
+NAME   READY   STATUS    RESTARTS   AGE
+web    1/1     Running   0          2m10s</code></pre>
+<h3>Why this matters</h3>
+<p>A single Kubernetes cluster represents significant compute and operational overhead; spinning up separate physical clusters for every team, microservice, or staging environment is usually cost-prohibitive. Namespaces divide physical hardware into logical partitions.</p>
+<p>This logical partitioning allows development, staging, and production-like stacks to share node capacity while keeping resources organized. Furthermore, critical Kubernetes features such as <strong>Role-Based Access Control (RBAC)</strong>, <strong>ResourceQuotas</strong> (CPU and memory limits), and <strong>NetworkPolicies</strong> attach directly to namespaces, giving administrators precise boundaries for security and cost governance.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Forgetting the <code>-n</code> flag during troubleshooting</strong>: The engineer runs <code>kubectl get pods</code> or <code>kubectl logs web</code> and receives <code>Error from server (NotFound): pods "web" not found</code>. The fix is to add <code>-n &lt;namespace&gt;</code> to target the correct namespace, or run <code>kubectl get pods -A</code> to search cluster-wide.</li><li><strong>Assuming namespaces provide hard security isolation out of the box</strong>: A developer deploys a database into <code>backend</code> thinking other pods cannot access it over the network. By default, Kubernetes flat networking allows cross-namespace traffic unless you actively enforce a <code>NetworkPolicy</code>.</li><li><strong>Accidentally deploying to the <code>default</code> namespace</strong>: Running <code>kubectl apply -f deployment.yaml</code> without setting <code>metadata.namespace</code> in the file drops the resources into <code>default</code>. Fix this by explicitly defining <code>metadata.namespace</code> in your manifests or enforcing namespace boundaries through CI/CD pipelines.</li><li><strong>Attempting to namespace cluster-scoped resources</strong>: Running <code>kubectl get nodes -n team-a</code> fails to filter because nodes, persistent volumes, and cluster roles exist outside of namespaces. Always check whether an API resource is namespaced by running <code>kubectl api-resources --namespaced=true</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Run <code>kubectl get namespaces</code> to inspect default and system-level workspaces.</li><li>Use <code>kubectl create namespace &lt;name&gt;</code> to build logical partitions for environments or teams.</li><li>Deploy resources using <code>-n &lt;name&gt;</code> to reuse standard resource names without conflicts.</li><li>Target a specific namespace using the <code>-n</code> flag, or use <code>-A</code> to query across all namespaces.</li><li>Set <code>kubectl config set-context --current --namespace=&lt;name&gt;</code> to avoid typing the namespace flag repeatedly.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
