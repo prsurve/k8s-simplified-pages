@@ -1,0 +1,294 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Your nftables ruleset is empty. Your packets are still dying. — everything.linux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0E0C09;
+    color: #EDE7DA;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8C8474;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #F5A524;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #F5A524;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #FFD08A;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #2A251B;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFD08A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #F5A524;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #FFD08A; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #17140E;
+    color: #FFD08A;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #17140E;
+    border: 1px solid #2A251B;
+    border-left: 3px solid #F5A524;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #EDE7DA;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #8C8474;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #8C8474;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #FFD08A;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #17140E;
+    border: 1px solid #2A251B;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #EDE7DA;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #2A251B;
+    color: #FFD08A;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-cursor scanlines">
+    <div class="brand"><span class="dot"></span><span>everything.linux</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>Your nftables ruleset is empty. Your packets are still dying.</h1>
+    <div class="caption">Your nft ruleset is empty and packets are still vanishing. Here's why.
+
+Linux can drop a packet in more than one place. Netfilter is the famous one (nft list ruleset shows it), but an eBPF program attached at XDP runs earlier, at the network driver, before netfilter sees anything. That is how an eBPF XDP firewall like pfw works. It lets you write rules as code, and it needs kernel 6.1 or newer.
+
+Takeaway: an empty nft ruleset does not prove nothing is filtering. Run bpftool prog list too.
+
+Save this for the next time a packet goes missing. Have you ever checked for eBPF programs when debugging a dropped connection? Comment 'XDP' if you want a part two.
+
+—
+@everything.linux · Linux, explained in plain English
+
+"Your firewall rules look empty, but packets are still disappearing. So where are they going? Linux can drop a packet in several places. The classic one is netfilter, a set of hooks inside the kernel's network path. Ask netfilter what it holds. You get tables, chains and rules. If this comes back empty, netfilter is not your culprit. But a packet meets another checkpoint first. XDP runs down at the network driver, where an eBPF program can pass or drop it before netfilter ever sees it. So list the eBPF programs loaded in your kernel. Anything attached at that early point sits in front of your rules, and they never know. A new tool called pfw works exactly here. You write rules as code, it runs them at XDP, and one example resets web requests from AI crawlers. When packets vanish, check both places. Netfilter first, then eBPF. Comment XDP if you want a part two. Follow Everything Linux for more Linux explained in plain English."</div>
+    <section class="reply"><h2>XDP</h2><div class="guide"><p>When traffic silently drops on a modern Linux host, checking <code>iptables</code> or <code>nftables</code> is only half the job. By the end of this guide, you will be able to inspect both netfilter and eBPF network hooks to pinpoint exactly where incoming packets are being discarded. Understanding this separation prevents hours of wasted debugging when your firewall tables appear completely clean.</p>
+<h3>Step 1: Check your active netfilter ruleset</h3>
+<p>Verify whether netfilter is actively processing or dropping traffic. Running <code>nft list ruleset</code> queries the kernel for all tables, chains, and packet filtering rules currently configured through the traditional netfilter subsystem.</p>
+<pre data-lang="bash"><code>sudo nft list ruleset</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code></code></pre>
+<h3>Step 2: Test incoming connectivity to confirm packet loss</h3>
+<p>Send a test probe to a local service such as <code>nginx</code> running on port 80 to confirm the symptom. Using <code>curl</code> with a strict connection timeout lets you verify that packets are indeed dying rather than being rejected cleanly with a TCP reset.</p>
+<pre data-lang="bash"><code>curl --connect-timeout 3 -I http://127.0.0.1:80</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>curl: (28) Connection timed out after 3001 milliseconds</code></pre>
+<h3>Step 3: Inspect loaded eBPF programs</h3>
+<p>Query the eBPF subsystem using <code>bpftool</code> to see if an eBPF program is running in the kernel. This reveals programs attached to hooks outside netfilter, including their program IDs, program types, and internal names.</p>
+<pre data-lang="bash"><code>sudo bpftool prog list</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>142: xdp  name filter_ingress  tag b4a28f804595e1d2  gpl
+	loaded_at 2025-05-12T10:14:02+0000  uid 0
+	xlated 96B  jited 72B  memlock 4096B</code></pre>
+<h3>Step 4: Identify network interfaces running XDP hooks</h3>
+<p>Check your physical and virtual network interfaces using <code>ip link</code> to find where the XDP program is attached. The <code>xdp</code> flag on an interface confirms that incoming frames are intercepted directly by the network driver before reaching the main Linux networking stack.</p>
+<pre data-lang="bash"><code>ip link show eth0</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>2: eth0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 xdpgeneric qdisc fq_codel state UP mode DEFAULT group default qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+    prog/xdp id 142</code></pre>
+<h3>Step 5: Detach the XDP program to restore network flow</h3>
+<p>Detach the active eBPF program from the interface to prove whether it was the source of the packet drop. Running <code>ip link set</code> with the <code>xdp off</code> directive removes the driver-level hook instantly without needing to restart the network stack.</p>
+<pre data-lang="bash"><code>sudo ip link set dev eth0 xdp off</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code></code></pre>
+<h3>Step 6: Verify traffic reaches the application layer</h3>
+<p>Re-run the network probe to verify that incoming packets now reach the target service normally. With the driver-level XDP filter detached, packets traverse the standard kernel path straight to the listening application.</p>
+<pre data-lang="bash"><code>curl -I http://127.0.0.1:80</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>HTTP/1.1 200 OK
+Server: nginx/1.24.0
+Date: Mon, 12 May 2025 10:18:22 GMT
+Content-Type: text/html
+Content-Length: 615
+Connection: keep-alive</code></pre>
+<h3>Why this matters</h3>
+<p>Traditional Linux packet filtering relies on <strong>netfilter</strong>, which inspects packets inside the kernel network stack after memory allocations and metadata structures like <code>sk_buff</code> are created. <strong>XDP</strong> (eXpress Data Path) runs an <strong>eBPF</strong> program directly at the network driver level, long before netfilter or standard socket buffers ever see the packet.</p>
+<p>Tools like <code>pfw</code> and modern DDoS mitigation agents take advantage of XDP to drop millions of packets per second with minimal CPU overhead. However, this creates an operational blind spot for engineers accustomed to checking only <code>nftables</code> or <code>iptables</code>. If an XDP program drops a packet, utilities like <code>tcpdump</code> and tools querying netfilter will report zero activity, making it look as though the network cable was pulled.</p>
+<h3>Common mistakes</h3>
+<ul><li>Checking <code>iptables -L</code> instead of <code>bpftool</code>: The command prints empty legacy tables while driver-level drops continue silently; fix this by including <code>sudo bpftool prog list</code> in your triage workflow whenever firewalls look empty.</li><li>Forgetting that <code>tcpdump</code> runs after XDP: You run packet captures to troubleshoot drops and see nothing arrive at all; fix this by checking <code>ip link show</code> first to see if an <code>xdp</code> hook is actively processing frames ahead of <code>libpcap</code>.</li><li>Missing kernel utility packages: Running <code>bpftool</code> fails with command not found on fresh installs; fix this by installing the <code>linux-tools-common</code> and <code>bpftool</code> packages via your distribution package manager.</li><li>Detaching with generic driver syntax on native drivers: Running <code>ip link set dev eth0 xdpgeneric off</code> fails if the program was loaded in native mode; fix this by using the universal <code>ip link set dev eth0 xdp off</code> command.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Query netfilter using <code>sudo nft list ruleset</code> to verify that standard kernel chains are empty.</li><li>Confirm packet drops using <code>curl</code> against local services to reproduce the failure.</li><li>List active kernel programs with <code>sudo bpftool prog list</code> to detect running eBPF filters.</li><li>Inspect interface details using <code>ip link show eth0</code> to find attached XDP program IDs.</li><li>Detach the early-stage driver filter using <code>sudo ip link set dev eth0 xdp off</code>.</li><li>Retest the service with <code>curl</code> to confirm packet flow is restored.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@everything.linux</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/everything.linux/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
