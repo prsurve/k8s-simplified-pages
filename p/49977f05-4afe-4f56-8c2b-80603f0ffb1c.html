@@ -1,0 +1,291 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Your network works for hours, then devices start dropping off, and the cause is two machines sharing one IP address. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">war_story</div>
+    <h1>Your network works for hours, then devices start dropping off, and the cause is two machines sharing one IP address.</h1>
+    <div class="caption">Your network works for hours, then one laptop drops off and nothing looks broken. If you're searching how to find a duplicate IP address, the usual culprit is two machines sharing one IP.
+
+This walkthrough shows how arping -D and ip neigh expose who is really answering on your network, and why the drops come and go.
+
+Takeaway: a reply from a MAC address you don't recognize means you have a duplicate. Which device on your network is answering for your IP right now?
+
+Comment 'ARP' and I'll send my one page checklist. Full walkthrough on YouTube, link in bio.
+
+—
+@networks.simplified · networking explained in plain English
+
+"Your laptop works fine for hours. Then it drops off, comes back, and drops again. Nothing changed. Today we find out why. This is the most annoying kind of network fault, because every ping you try looks normal for a while. The fix takes two commands and about five minutes. The cause is a duplicate IP address on your local network. I'll explain every piece as we go, starting with a question most beginners never ask. How does a device know who is who on a local network? That question is where I got stuck years ago, staring at a ping that worked, then didn't, with no idea why. On your local network, devices talk using MAC addresses, the hardware address burned into every network card. IP addresses are the names we assign on top, like 192.168.1.42. But a switch only moves frames using MAC addresses. So when your laptop wants to reach 192.168.1.42, it has to ask the whole network: who has this IP? That question is called ARP. ARP sends a broadcast to every device on the segment. Whoever owns that IP replies with its MAC address. The asker stores the answer for a while. That stored answer lives in a table called the neighbor cache. Each entry maps an IP to a MAC, and it refreshes on its own. Here is the catch. The cache trusts the last reply it heard. It never checks whether that answer is unique. Keep that in mind. Now picture two devices claiming the same IP. Which one wins? Usually, whichever one answered the question most recently. Say your printer has a static address, 192.168.1.42. Your DHCP server hands that same address to a new phone, not knowing it is taken. For a while, both devices seem fine. Then the gateway asks who has that address, the phone answers first, and the gateway caches the phone's MAC. Your laptop's traffic now flows to the phone, which has no idea what to do with it. Then the printer answers again, and traffic swings back. This is why the failure comes and goes. It depends on who spoke last, and that can change every few minutes or every few hours. The symptoms look like a flaky connection: a ping that works, then times out, then works again. Slow file copies. Sessions that die mid transfer. The device with the duplicate can look healthy from its own side. It has its IP and sees traffic. That is what makes this so sneaky. Arping sends ARP requests on demand. Its duplicate address detection mode, dash capital D, sends requests with a source address of all zeros. That zero means it is not claiming the IP for itself. It is only asking, is anyone already using this address? Polite, and very useful. If a device answers, you get a reply saying this IP belongs to that MAC address. That reply is your proof of a conflict. Let's run it. First, confirm your interface and IP, so we test the right thing. The brief address view shows both in one line. Good. The interface here is eth0, and the address is 192.168.1.42. Now for the probe: arping, duplicate mode, on that interface. Run it with the interface flag, dash capital I, then the address. A count of three makes it stop on its own after three probes. No replies means the address is free. Nobody else claimed it during the probe window, and the command exits cleanly. Check the exit code right after arping, because scripts and monitoring tools read it. Zero means clear. One means someone replied. Now the case we came for. Suppose arping prints a reply from a MAC address you don't recognize. That is your duplicate, confirmed. Read the reply line carefully. It shows the other device's MAC address. Copy that address, because we need it in the next steps. Quick tip: if arping says permission denied, run it with sudo. Raw ARP packets need elevated privileges on most Linux systems. Now let's see what your gateway believes. Picture it keeping a sticky note for every IP. Each new reply rewrites the note, so traffic follows whoever answered last. On your own machine, check the neighbor table with the neighbor command. It lists every IP to MAC mapping your system currently trusts. Find the entry for the IP in question. Read two columns: the link layer address, which is the MAC, and the state at the end. The state tells you how fresh the entry is. REACHABLE means confirmed recently. STALE means old but still cached until something uses it. FAILED means the system tried to resolve the address and got no answer. That is common when a device goes offline, and it is a useful clue. On a busy laptop, filter the view to one interface with the dev option, so the output stays readable. Now query the duplicate IP directly. Run it, wait a few seconds, and run it again. You are watching for the MAC address to change. If the MAC flips between two values across runs, you have caught the duplicate. The gateway is hearing from both devices, one after the other. Check the gateway's side too, if you can reach it. Its neighbor table shows the same flip from the other end, which confirms the story. A common root cause is DHCP. The server hands out addresses from a pool. If a static device sits inside that same pool, the server has no idea it exists. Look up the MAC's vendor to narrow things down. The first three bytes, called the OUI, identify the manufacturer, and many tools can decode them for you. Next, open your router's client list or DHCP lease table. Search for the MAC address you copied, and you will often find a device name. Once you have the name, you have a person to call or a device to find. Walk over, check the label, and confirm what it actually is. Isolate the device by unplugging it or turning off its Wi Fi. Many people skip this step, and then the duplicate comes back within the hour. Confirm the fix by running arping again. A clean run with exit code zero means the address is free, and the drops should stop. The permanent fix is simple. Keep static addresses out of the DHCP pool, so the server never hands that IP to anyone else. If the device must stay on the network, create a DHCP reservation. The router then always pairs that MAC address with that exact IP. After any change, flush the stale neighbor entries on your machine, so you are not debugging yesterday's state. Recap: arping with dash D finds the claim, and ip neigh shows which MAC is answering. Comment 'ARP' below for the spoofing follow up. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>ARP</h2><div class="guide"><p>By the end of this guide, you will be able to detect duplicate IP addresses on your local subnet, track down the competing hardware, and clear the conflict. An IP conflict causes intermittent network drops that mimic hardware failures, wasting hours of debugging time. Mastering these steps lets you resolve local network flapping in minutes using native Linux networking tools.</p>
+<h3>Step 1: Identify your local interface and IP address</h3>
+<p>Before probing the local subnet, you need to know which interface you are troubleshooting and the exact IP assigned to it. Run <code>ip -br addr</code> to get a clean, single-line overview of your network adapters and current bindings.</p>
+<pre data-lang="bash"><code>ip -br addr show dev eth0</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>eth0             UP             192.168.1.42/24 fe80::a00:27ff:fe4e:66a1/64</code></pre>
+<h3>Step 2: Probe for conflicts using duplicate address detection</h3>
+<p>The <code>arping</code> tool sends raw Address Resolution Protocol requests directly over Ethernet. When run with <code>-D</code> (Duplicate Address Detection mode), it sends requests with a source IP of <code>0.0.0.0</code> so it does not assert ownership of the address, politely asking if anyone else is already responding.</p>
+<pre data-lang="bash"><code>sudo arping -D -c 3 -I eth0 192.168.1.42
+echo "Exit code: $?"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>ARPING 192.168.1.42 from 0.0.0.0 eth0
+Unicast reply from 192.168.1.42 [b8:27:eb:c3:91:aa]  1.123ms
+Sent 3 probes (1 broadcast(s))
+Received 1 response(s)
+Exit code: 1</code></pre>
+<p>If the address is free, <code>arping</code> receives zero replies and returns exit code <code>0</code>. Because someone answered, exit code <code>1</code> triggers, confirming another physical host (<code>b8:27:eb:c3:91:aa</code>) is claiming <code>192.168.1.42</code>.</p>
+<h3>Step 3: Inspect the kernel neighbor cache for MAC flipping</h3>
+<p>Your operating system caches IP-to-MAC pairings inside the <strong>neighbor cache</strong> to avoid broadcasting for every single packet. When two devices share an IP, the cached MAC address constantly flips depending on which device sent a frame most recently, causing your connection to cut in and out.</p>
+<pre data-lang="bash"><code>ip neigh show dev eth0</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>192.168.1.1 lladdr 00:11:32:84:f1:90 REACHABLE
+192.168.1.42 lladdr b8:27:eb:c3:91:aa STALE</code></pre>
+<p>The state <code>REACHABLE</code> means the mapping was validated recently, while <code>STALE</code> means the kernel will re-verify the address before sending more traffic. If you query a conflicting host repeatedly while pinging it, you will watch <code>lladdr</code> alternate between two completely different physical addresses.</p>
+<h3>Step 4: Trace the rogue device using its MAC address</h3>
+<p>The first six hex digits of any MAC address represent the Organizationally Unique Identifier (OUI), which tells you who manufactured the network interface. You can match this vendor prefix against the local system hardware database to identify the rogue physical device.</p>
+<pre data-lang="bash"><code>grep -i "B8:27:EB" /usr/share/misc/oui.txt || grep -i "B827EB" /var/lib/ieee-data/oui.csv</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>B8-27-EB   (hex)		Raspberry Pi Foundation
+B827EB     (base 16)		Raspberry Pi Foundation</code></pre>
+<p>Knowing the MAC prefix belongs to a Raspberry Pi narrows down your search immediately. You can now check the DHCP lease table on your local gateway, find which port or Wi-Fi SSID that client is using, and disconnect or reconfigure the offending device.</p>
+<h3>Step 5: Flush stale neighbor entries after fixing the device</h3>
+<p>Once the conflicting device has been powered off or reassigned to a free static IP, your local cache might still hold the old hardware mapping. Flush the stale entries on your interface to force your machine to re-resolve the target immediately.</p>
+<pre data-lang="bash"><code>sudo ip neigh flush dev eth0
+ip neigh show dev eth0</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>192.168.1.1 dev eth0 lladdr 00:11:32:84:f1:90 REACHABLE</code></pre>
+<h3>Why this matters</h3>
+<p>Network switches forward frames using Layer 2 MAC addresses, not Layer 3 IP addresses. When a host wants to transmit data to an IP on the local subnet, it broadcasts an <strong>ARP request</strong>. Both devices with duplicate IPs will respond with their respective MAC addresses.</p>
+<p>Whichever ARP response reaches your system or the default gateway last overwrites the entry in the neighbor cache. This creates an unpredictable race condition: traffic intermittently reaches the intended host, then gets routed to the duplicate device, which discards the packets because no matching TCP socket exists.</p>
+<h3>Common mistakes</h3>
+<ul><li>Running <code>arping</code> without <code>sudo</code>: Raw packet crafting requires root access; unprivileged users will see <code>arping: socket: Operation not permitted</code>. Fix: prefix the command with <code>sudo</code>.</li><li>Testing from inside the IP collision: Probing for your own IP using normal ARP requests can poison other devices' caches. Fix: always use <code>-D</code> with a source address of <code>0.0.0.0</code> to safely listen for collisions.</li><li>Overlapping static IPs with DHCP scopes: Configuring static IPs inside the router's active DHCP assignment pool guarantees conflicts when new clients join. Fix: reserve static allocations outside the dynamic start/end range or create static DHCP reservations on the router.</li><li>Forgetting to flush the neighbor table: Changing an IP on the offending host can still leave connection drops unresolved until the local cache expires. Fix: run <code>ip neigh flush</code> right after fixing the remote host.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Run <code>ip -br addr show</code> to locate your network interface and bound subnet.</li><li>Probe for conflicting hosts using <code>sudo arping -D -c 3 -I &lt;interface&gt; &lt;ip&gt;</code>.</li><li>Check the cached MAC mappings using <code>ip neigh show dev &lt;interface&gt;</code>.</li><li>Match the conflicting MAC OUI prefix to a hardware vendor to physically find the rogue device.</li><li>Clear out bad ARP table entries using <code>sudo ip neigh flush dev &lt;interface&gt;</code>.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
