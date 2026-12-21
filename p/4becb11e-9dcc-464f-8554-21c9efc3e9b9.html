@@ -1,0 +1,373 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>My rollout said 'successful' and users still got errors. I never added a readiness probe. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">war_story</div>
+    <h1>My rollout said 'successful' and users still got errors. I never added a readiness probe.</h1>
+    <div class="caption">My rollout said 'successful' and users still got errors, because I never added a readiness probe.
+
+A Kubernetes readiness probe tells Kubernetes when a Pod can actually take traffic. Without it, a new Pod starts getting requests the moment its container is running, even if your app is still booting. That is how a green kubectl rollout status can sit next to a wall of 502s.
+
+Takeaway: add a readinessProbe to every Deployment, then run a curl loop while you run kubectl rollout restart. If you see anything but 200s, your rollout isn't safe yet.
+
+Save this for your next deploy. Comment 'PROBE' and I'll send the YAML snippet. Have you ever shipped a 'successful' rollout that broke prod?
+
+—
+@k8s.simplified · Kubernetes, minus the confusion.
+
+"My deployment said successfully rolled out, and users were still getting errors. I never added a readiness probe. Rollout done, green message, I went for chai. Kubernetes was happy. My users were not. Kubernetes sees a running container and calls it ready. But running only means the process started. The new pod gets traffic the second it starts. Your app is still warming up, so requests fail while the old pod is already gone. I ran a curl loop during the rollout and finally saw it. A burst of bad gateway errors in the middle of a successful rollout. The fix is a readiness probe on every Deployment. Kubernetes only sends traffic once the health check passes. Same rollout, same curl loop. Every response is a two hundred. New pods now wait their turn. Rule: no probe, no trust in a green rollout. Comment probe for the snippet. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>PROBE</h2><div class="guide"><p>By the end of this guide you will be able to reproduce a "successful" rollout that still drops traffic, add a readiness probe that fixes it, and prove the fix with a simple curl loop. This matters because a green <code>kubectl rollout status</code> only means Pods started, not that your app can serve users.</p>
+<h3>Why this matters</h3>
+<p>Kubernetes treats a Pod as ready as soon as its container is running, unless you tell it otherwise. Running only means the process started. If your app needs a few seconds to load config, warm caches or open database connections, the Service still sends it traffic during that window.</p>
+<p>During a rolling update, old Pods are removed as new ones appear. If the new Pods are not really ready, requests land on them and fail, usually as 502 or 503 errors. A <strong>readiness probe</strong> is the health check that tells Kubernetes when a Pod may receive traffic.</p>
+<h3>Step 1: Create the namespace and a Deployment with no probe</h3>
+<p>First we reproduce the problem. This Deployment simulates a slow-starting app: nginx waits 15 seconds before it starts, so the container is "running" long before it can answer requests. There is deliberately no readiness probe.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+
+cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+        command: ["/bin/sh", "-c"]
+        args: ["sleep 15 &amp;&amp; exec nginx -g 'daemon off;'"]
+        ports:
+        - containerPort: 80
+EOF</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>namespace/demo created
+deployment.apps/web created</code></pre>
+<h3>Step 2: Expose it with a Service</h3>
+<p>Traffic reaches Pods through a Service, and the Service only sends requests to Pods it considers ready. Create one for <code>web</code> so we can test it.</p>
+<pre data-lang="bash"><code>kubectl expose deployment web --port=80 --target-port=80 -n demo
+kubectl rollout status deployment/web -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>service/web exposed
+Waiting for deployment "web" rollout to finish: 0 of 3 updated replicas are available...
+deployment "web" successfully rolled out</code></pre>
+<h3>Step 3: Start a curl loop in a second terminal</h3>
+<p>Open a second terminal and port-forward the Service. Then hit it every 0.2 seconds and print only the status code. This is your lie detector during rollouts.</p>
+<pre data-lang="bash"><code>kubectl port-forward svc/web 8080:80 -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>Forwarding from 127.0.0.1:8080 -&gt; 80
+Forwarding from [::1]:8080 -&gt; 80</code></pre>
+<p>In a third terminal, run the loop:</p>
+<pre data-lang="bash"><code>while true; do curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080; sleep 0.2; done</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>200
+200
+200
+200</code></pre>
+<p>Note: <code>port-forward</code> attaches to a single Pod, so it can break when that Pod is replaced. If that happens, restart it. For a more faithful test, run the loop from inside the cluster with a temporary Pod using <code>kubectl run</code>.</p>
+<h3>Step 4: Trigger a rollout and watch it fail</h3>
+<p>Restart the Deployment while the loop runs. Kubernetes replaces Pods one by one, and with no probe each new Pod is counted as ready the moment its container starts, which is 15 seconds before nginx is listening.</p>
+<pre data-lang="bash"><code>kubectl rollout restart deployment/web -n demo
+kubectl rollout status deployment/web -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>deployment.apps/web restarted
+Waiting for deployment "web" rollout to finish: 1 out of 3 new replicas have been updated...
+deployment "web" successfully rolled out</code></pre>
+<p>Now look at the loop. You will typically see a burst of failures mixed in with the 200s:</p>
+<pre data-lang=""><code>200
+200
+502
+502
+000
+200</code></pre>
+<p>The rollout was "successful" and users still got errors. That is the bug.</p>
+<h3>Step 5: Add a readiness probe</h3>
+<p>Add a <code>readinessProbe</code> that asks nginx for <code>/</code> on port 80. Kubernetes will now only mark the Pod Ready, and only add it to the Service, after this check passes. We also set <code>initialDelaySeconds</code> and <code>periodSeconds</code> so the probe does not hammer a booting app.</p>
+<pre data-lang="bash"><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+        command: ["/bin/sh", "-c"]
+        args: ["sleep 15 &amp;&amp; exec nginx -g 'daemon off;'"]
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 3
+          failureThreshold: 3
+EOF</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>deployment.apps/web configured</code></pre>
+<h3>Step 6: Roll out again and verify</h3>
+<p>Run the same restart with the curl loop still going. This time new Pods show <code>0/1</code> under READY until the probe passes, and old Pods stay in service until replacements are truly ready.</p>
+<pre data-lang="bash"><code>kubectl rollout restart deployment/web -n demo
+kubectl get pods -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>deployment.apps/web restarted
+NAME                   READY   STATUS    RESTARTS   AGE
+web-6d8f9c7b54-k2x9p   0/1     Running   0          6s
+web-7c5b8d94f6-4hzqr   1/1     Running   0          2m
+web-7c5b8d94f6-m8wtn   1/1     Running   0          2m
+web-7c5b8d94f6-v6s2d   1/1     Running   0          2m</code></pre>
+<p>The loop should now print only <code>200</code>. Same rollout, same test, no errors.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Probing the wrong port or path.</strong> Symptom: Pods stay <code>0/1</code> forever and the rollout hangs. Fix: run <code>kubectl describe pod</code> and read the Events for "Readiness probe failed", then correct <code>path</code> and <code>port</code>.</li><li><strong>Confusing readiness with liveness.</strong> Symptom: Pods restart repeatedly during slow startup. Fix: use <code>readinessProbe</code> to gate traffic; a <code>livenessProbe</code> restarts the container, so add it carefully.</li><li><strong>Probing an endpoint that doesn't check real dependencies.</strong> Symptom: probe passes but requests still fail. Fix: point it at a health endpoint that confirms the app can actually serve.</li><li><strong>Trusting <code>rollout status</code> alone.</strong> Symptom: green message, angry users. Fix: always run a curl loop during a rollout in staging.</li><li><strong>Setting <code>periodSeconds</code> too aggressive or <code>failureThreshold</code> too low.</strong> Symptom: Pods flap between Ready and NotReady. Fix: give the app breathing room, such as a 3 to 10 second period.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Create the <code>demo</code> namespace and a <code>web</code> Deployment with no probe.</li><li>Expose it with a Service.</li><li>Run a curl loop to watch status codes.</li><li>Run <code>kubectl rollout restart</code> and see errors despite a green rollout.</li><li>Add a <code>readinessProbe</code> to the Deployment.</li><li>Restart again and confirm every response is a 200.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
