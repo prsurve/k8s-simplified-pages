@@ -1,0 +1,247 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>The cluster you pick matters less than how fast you can delete it and start over. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>The cluster you pick matters less than how fast you can delete it and start over.</h1>
+    <div class="caption">A week spent choosing a Kubernetes setup is a week you did not learn Kubernetes.
+For learning, kind and minikube run a real local cluster on your laptop for free, so you can break and rebuild it.
+Managed options like EKS, GKE and AKS come later, once you know what they are hiding from you.
+The takeaway: pick the setup you can delete fastest, not the one that looks most professional.
+Which one would you open tonight, kind or minikube? Drop it below and say why.
+—
+@k8s.simplified · Kubernetes, one honest lesson at a time
+
+"Most beginners spend a week choosing a Kubernetes setup, and that is the wrong week to spend. The better question is how fast you can throw a cluster away and build a new one. That speed is what makes you learn. So here is my answer up front. For learning, run a local cluster with kind or minikube. Managed clusters come later, because they cost money. I will show you why I think the usual advice gets this backwards, then walk through each option with the commands that prove it works. Stay with me, because by the end you will know which tool to open tonight and why the other two can wait. Here is the trap. Cloud clusters feel like the real thing, so beginners start there, and the bill arrives before the learning does. Official guidance says to weigh ease of maintenance, security, control, available resources, and the skills you have. For a beginner, most of those point to the same answer. Your scorecard is simple. Low cost, no surprise charges, and a cluster you can break without fear. Breaking things is the lesson. A cluster you are afraid to touch teaches you almost nothing. So skip the question of which setup is best overall. Ask which setup helps you learn this month. Both local tools here are free, run on a normal laptop, and are the ones the community recommends for learning. Before we compare anything, you need one mental picture. A Kubernetes cluster has a control plane and worker nodes. The control plane decides what should be running. The worker nodes are the machines that actually run your applications. In a small learning cluster, one machine can play both roles at once. Watch the single box take on the control plane and the workload together. A node is just a machine, and that machine can be a physical server, a virtual machine, or a container. Every setup tool we compare answers one question differently. Where do these machines live? kind stands for Kubernetes in Docker. It runs each Kubernetes node as a container on your own computer. You need Docker or Podman installed first. kind uses that container engine to build the cluster for you. Start with a simple check. This command confirms kind is on your machine and prints its version. Now the picture. Your laptop runs several containers, and each one acts as a Kubernetes node. Watch the containers appear one by one, each carrying its own piece of the cluster inside it. That is why kind is quick to create and quick to delete. Removing a node means removing a container, not reinstalling an operating system. kind can run several nodes on one laptop, so you can practise how workloads spread across more than one machine. The trade-off is simple. kind is built for testing and learning, not for serving real customer traffic. minikube takes another route. It starts a local cluster inside a virtual machine or a container on your computer. It has been around a long time, has lots of documentation, and offers add-ons you can switch on with one command. Check the minikube version the same way you checked kind. Now you can compare the two tools side by side. Here is the minikube habit. You start a cluster, use it, delete it, then start it again from zero. Follow the loop on screen. Each pass begins with an empty cluster, and the same commands bring it back. minikube can run several nodes, and it can keep separate clusters called profiles side by side. If you want the full list of what it can do, the built-in help prints every command and option. So kind and minikube both answer the same need. Pick the one whose style you like, then stick with it for a month. Now k3s, pronounced K three S. It is a lightweight Kubernetes built for small machines and edge devices. It ships as one small binary, so it installs quickly on a Linux server or a spare small computer. k3s is real and used in some production settings, which is exactly why people mix it up with the learning tools. If you already have a Linux machine with k3s installed, this command prints its version. Managed clusters like Amazon EKS, Google GKE and Azure AKS let the cloud provider run the control plane for you. Watch the meter in that picture. A managed cluster keeps charging every hour, even when nothing useful runs inside it. You also pay for load balancers, storage and networking, and it is easy to forget one resource that keeps billing. A local cluster adds no bill beyond your own laptop, and deleting it takes one command. That is the core reason learners start local. You can break things without opening a billing page first. Managed clusters are the next step, after you understand what a cluster is doing. They are not the first step. Here is a simple rule. Choose kind if you want clusters that are light, scriptable and quick to rebuild. Choose minikube if you want guided add-ons, a dashboard, and a long list of beginner tutorials. Choose k3s only when you have a spare Linux machine and want a small real cluster running at home. Choose a managed service when a team needs production reliability, and someone else is paying the bill. Whichever you pick, the goal is the same. A cluster you can start, use and delete without hesitation. If you are stuck, pick kind today, and revisit the choice after your first week of practice. Recap. For learning, run a local cluster with kind or minikube. Managed clusters like EKS, GKE or AKS come later and cost money. Comment kind or minikube below and tell me why you picked it. Check the pinned post for the next lesson in this series. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
