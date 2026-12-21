@@ -1,0 +1,334 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Part 38: ConfigMaps and Secrets can reach your app as environment variables or as mounted files, and only mounted files update without a restart. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Part 38: ConfigMaps and Secrets can reach your app as environment variables or as mounted files, and only mounted files update without a restart.</h1>
+    <div class="caption">Part 38: your Kubernetes config can reach your app two ways, and only one of them updates without a restart.
+
+ConfigMaps and Secrets can be exposed as environment variables or mounted as files. If you are learning Kubernetes ConfigMap environment variables for the first time, this is the difference that matters.
+
+Takeaway: mounted files can update without a restart, environment variables cannot.
+
+Save this for later, and comment 'PART 39' if you want the next lesson. Which one have you been using so far, environment variables or files?
+
+—
+@k8s.simplified · Kubernetes, explained for beginners</div>
+    <section class="reply"><h2>PART 39</h2><div class="guide"><p>By the end of this guide, you will be able to inject configuration into your containers as both environment variables and mounted files, and observe firsthand how they behave when values change. Understanding this difference prevents unexpected downtime and eliminates confusing debugging sessions when your application fails to pick up updated settings.</p>
+<h3>Step 1: Create a test namespace and a ConfigMap</h3>
+<p>Create a dedicated namespace called <code>demo</code> and deploy a ConfigMap named <code>app-config</code> containing two keys: one for an environment variable and one for a mounted file. This gives us a single source of configuration to test both delivery methods side by side.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl create configmap app-config -n demo \
+  --from-literal=APP_MODE=production \
+  --from-literal=welcome.txt="Hello from mounted config"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created
+configmap/app-config created</code></pre>
+<h3>Step 2: Deploy an application consuming both formats</h3>
+<p>Create a Deployment named <code>web</code> running <code>nginx:1.27</code> that loads <code>APP_MODE</code> as an environment variable and mounts <code>welcome.txt</code> into the <code>/etc/config</code> directory. This allows you to inspect both mechanisms inside the exact same running container.</p>
+<pre data-lang="bash"><code>cat &lt;&lt;EOF | kubectl apply -n demo -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.27
+        env:
+        - name: APP_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: APP_MODE
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+      volumes:
+      - name: config-volume
+        configMap:
+          name: app-config
+EOF</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>deployment.apps/web created</code></pre>
+<h3>Step 3: Verify the initial values inside the Pod</h3>
+<p>Read the environment variable and the mounted file content directly from the running container using <code>kubectl exec</code>. This establishes the baseline state before we make any updates to the ConfigMap.</p>
+<pre data-lang="bash"><code>POD_NAME=$(kubectl get pod -n demo -l app=web -o jsonpath='{.items[0].metadata.name}')
+kubectl exec -n demo "$POD_NAME" -- sh -c 'echo "ENV: $APP_MODE" &amp;&amp; echo "FILE: $(cat /etc/config/welcome.txt)"'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>ENV: production
+FILE: Hello from mounted config</code></pre>
+<h3>Step 4: Update the ConfigMap</h3>
+<p>Change the values of both keys in the ConfigMap using <code>kubectl create configmap</code> with the <code>--dry-run=client</code> flag piped into <code>kubectl apply</code>. This updates the Kubernetes object without restarting or replacing your running Pod.</p>
+<pre data-lang="bash"><code>kubectl create configmap app-config -n demo \
+  --from-literal=APP_MODE=staging \
+  --from-literal=welcome.txt="Hello from updated mounted config" \
+  --dry-run=client -o yaml | kubectl apply -f -</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>configmap/app-config configured</code></pre>
+<h3>Step 5: Compare the updated values inside the container</h3>
+<p>Inspect the container again without restarting the Pod to observe which value updated. The mounted file reflects the new data after the kubelet sync period, while the environment variable remains completely unchanged.</p>
+<pre data-lang="bash"><code>POD_NAME=$(kubectl get pod -n demo -l app=web -o jsonpath='{.items[0].metadata.name}')
+sleep 15
+kubectl exec -n demo "$POD_NAME" -- sh -c 'echo "ENV: $APP_MODE" &amp;&amp; echo "FILE: $(cat /etc/config/welcome.txt)"'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>ENV: production
+FILE: Hello from updated mounted config</code></pre>
+<h3>Step 6: Restart the Pod to pick up the environment variable</h3>
+<p>Execute a rollout restart on the Deployment so a brand-new container process starts and reads the updated environment variable. This step demonstrates the only way an environment-variable-backed configuration can receive new values.</p>
+<pre data-lang="bash"><code>kubectl rollout restart deployment/web -n demo
+kubectl rollout status deployment/web -n demo
+POD_NAME=$(kubectl get pod -n demo -l app=web -o jsonpath='{.items[0].metadata.name}')
+kubectl exec -n demo "$POD_NAME" -- sh -c 'echo "ENV: $APP_MODE"'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>deployment.apps/web restarted
+Waiting for deployment "web" rollout to finish: 1 old replicas are pending termination...
+deployment "web" successfully rolled out
+ENV: staging</code></pre>
+<h3>Why this matters</h3>
+<p>The Linux kernel sets environment variables once when a process starts, storing them in the process memory space. Kubernetes cannot rewrite the memory of a running process from the outside, meaning environment variables are permanently static for the lifetime of a container.</p>
+<p>Mounted volumes work entirely through the Linux filesystem. Kubernetes uses symbolic links to point your files to an underlying volume managed by the <strong>kubelet</strong>, which periodically checks the Kubernetes API for updates. When a ConfigMap changes, the kubelet rewrites the target directory automatically, meaning any application designed to reload files on change can update without a single millisecond of downtime.</p>
+<h3>Common mistakes</h3>
+<ul><li>Using <code>subPath</code> volume mounts expecting live updates. Symptom: The mounted file never updates even after waiting several minutes. Fix: Avoid <code>subPath</code> if you need live reloads; mount the entire directory or ConfigMap volume directly.</li><li>Assuming mounted file changes are instantaneous. Symptom: Tests fail because the file still holds the old string immediately after editing the ConfigMap. Fix: Account for the kubelet sync loop, which can take up to a minute to refresh files.</li><li>Expecting standard software to reload mounted files automatically. Symptom: The file inside the container updates, but your application behaves as if it has the old setting. Fix: Configure your application process to watch the file for changes, or use a tool that sends a reload signal like <code>SIGHUP</code> when the file changes.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Create a ConfigMap with keys intended for both environment variables and files.</li><li>Deploy a Pod referencing the ConfigMap via <code>env</code> and <code>volumeMounts</code>.</li><li>Read the running Pod to confirm baseline values for both access methods.</li><li>Update the ConfigMap values in the cluster using <code>kubectl apply</code>.</li><li>Observe that the mounted file updates automatically while the environment variable stays old.</li><li>Trigger a <code>rollout restart</code> to force the environment variable to update inside a new Pod.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
