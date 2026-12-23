@@ -1,0 +1,342 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I memorized Kubernetes YAML for two weeks and still blanked on one field in the interview. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">career</div>
+    <h1>I memorized Kubernetes YAML for two weeks and still blanked on one field in the interview.</h1>
+    <div class="caption">I blanked on one YAML field in a Kubernetes interview, after two weeks of memorizing.
+
+The fix wasn't more flashcards. It was kubectl explain pod.spec.containers, which shows every field name and type in about 10 seconds. Add --recursive to see everything, then pipe it to grep to find the field you half remember. It works in the CKA exam too.
+
+Takeaway: don't memorize Kubernetes YAML fields. Practice looking them up.
+
+Comment 'EXPLAIN' and I'll send you my practice list. Which YAML field do you always forget?
+
+—
+@k8s.simplified · Kubernetes without the jargon
+
+"Interview round two. Write a pod YAML. I knew it cold, then blanked on one field. I had spent two weeks memorizing YAML. Flashcards, copy paste, everything. One field, gone, right when it mattered. Here's what nobody told me. Real engineers look fields up constantly. The skill is lookup speed, not memory. Kubernetes ships with its own dictionary. Ask kubectl to explain pod dot spec dot containers, and you get every field with its type. Go deeper by adding one dot. Pod, then spec, then containers, then resources. Each step zooms in until you hit the exact field. The recursive flag dumps every nested field at once. Useful, but scrolling that wall costs you exam minutes. So search it. Pipe the output into grep with half a word you remember. Probe returns three fields instantly. Rule: never memorize fields, memorize how to find them. Comment 'EXPLAIN' for a practice list. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>EXPLAIN</h2><div class="guide"><p>By the end of this guide you will be able to find any field in a Kubernetes manifest using only <code>kubectl explain</code>, without memorizing a single YAML key. You will zoom from a whole Pod down to one field, dump the full schema, and search it with <code>grep</code>. This matters because interviews and the CKA exam reward lookup speed, and blanking on one field is a problem you can solve in about ten seconds.</p>
+<h3>Why this matters</h3>
+<p>Real engineers look fields up constantly. Nobody carries the whole Kubernetes API in their head, and the API grows with every release. What separates a calm engineer from a panicked one is a reliable way to ask the cluster what a field is called and what type it takes.</p>
+<p><code>kubectl explain</code> reads the API schema your cluster serves, so the answer always matches the version you are actually running. It also works in the CKA exam terminal, where you cannot search the internet but can run kubectl.</p>
+<h3>Step 1: Ask for the top-level Pod fields</h3>
+<p>Start with the whole resource. This tells you what the top-level sections of a Pod are, so you know where to zoom in next.</p>
+<pre data-lang="bash"><code>kubectl explain pod</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>KIND:       Pod
+VERSION:    v1
+
+DESCRIPTION:
+    Pod is a collection of containers that can run on a host. This resource is
+    created by clients and scheduled onto hosts.
+
+FIELDS:
+  apiVersion	&lt;string&gt;
+  kind	&lt;string&gt;
+  metadata	&lt;ObjectMeta&gt;
+  spec	&lt;PodSpec&gt;
+  status	&lt;PodStatus&gt;</code></pre>
+<p>Notice the type in angle brackets. <code>&lt;string&gt;</code> is a plain value, while <code>&lt;PodSpec&gt;</code> means there is a nested object you can explain further.</p>
+<h3>Step 2: Zoom in with dots</h3>
+<p>Add a dot and the next field name to go one level deeper. This is the exact command from the interview: it lists every field a container accepts, with its type.</p>
+<pre data-lang="bash"><code>kubectl explain pod.spec.containers</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>KIND:       Pod
+VERSION:    v1
+
+FIELD: containers &lt;[]Container&gt;
+
+DESCRIPTION:
+    List of containers belonging to the pod. Containers cannot currently be
+    added or removed. There must be at least one container in a Pod. Cannot be
+    updated.
+
+FIELDS:
+  args	&lt;[]string&gt;
+  command	&lt;[]string&gt;
+  env	&lt;[]EnvVar&gt;
+  image	&lt;string&gt;
+  livenessProbe	&lt;Probe&gt;
+  name	&lt;string&gt; -required-
+  ports	&lt;[]ContainerPort&gt;
+  readinessProbe	&lt;Probe&gt;
+  resources	&lt;ResourceRequirements&gt;
+  ...</code></pre>
+<p>The list is much longer in real output. <code>-required-</code> marks fields you must set, and <code>&lt;[]Container&gt;</code> tells you this is a list, so each entry in YAML starts with a dash.</p>
+<h3>Step 3: Keep zooming to the exact field</h3>
+<p>Each extra dot narrows the view. Here we go from containers to <code>resources</code>, which is where requests and limits live.</p>
+<pre data-lang="bash"><code>kubectl explain pod.spec.containers.resources</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>KIND:       Pod
+VERSION:    v1
+
+FIELD: resources &lt;ResourceRequirements&gt;
+
+DESCRIPTION:
+    Compute Resources required by this container. Cannot be updated.
+
+FIELDS:
+  claims	&lt;[]ResourceClaim&gt;
+  limits	&lt;map[string]Quantity&gt;
+  requests	&lt;map[string]Quantity&gt;</code></pre>
+<p>Now you know the field names are <code>requests</code> and <code>limits</code>, and that both are maps. You can write the YAML with confidence.</p>
+<h3>Step 4: Dump everything with --recursive</h3>
+<p>When you have no idea where a field lives, <code>--recursive</code> prints every nested field under a path in one go. Use it on a smaller subtree rather than the whole Pod.</p>
+<pre data-lang="bash"><code>kubectl explain pod.spec.containers.resources --recursive</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>KIND:       Pod
+VERSION:    v1
+
+FIELD: resources &lt;ResourceRequirements&gt;
+
+FIELDS:
+  claims	&lt;[]ResourceClaim&gt;
+    name	&lt;string&gt; -required-
+    request	&lt;string&gt;
+  limits	&lt;map[string]Quantity&gt;
+  requests	&lt;map[string]Quantity&gt;</code></pre>
+<p>Running <code>--recursive</code> on <code>pod.spec</code> prints hundreds of lines. Scrolling that wall burns exam minutes, which is why the next step exists.</p>
+<h3>Step 5: Search it with grep</h3>
+<p>Pipe the recursive output into <code>grep</code> and search for the half-word you remember. Use <code>-i</code> so capitalization does not matter.</p>
+<pre data-lang="bash"><code>kubectl explain pod.spec.containers --recursive | grep -i probe</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>  livenessProbe	&lt;Probe&gt;
+  readinessProbe	&lt;Probe&gt;
+  startupProbe	&lt;Probe&gt;</code></pre>
+<p>Three fields come back instantly. If you only remembered "probe", you now have the full names. To see context around a match, add <code>-B2 -A2</code> to <code>grep</code>.</p>
+<h3>Common mistakes</h3>
+<ul><li>Using the wrong casing, such as <code>pod.spec.Containers</code>. The symptom is <code>error: field "Containers" does not exist</code>. Fix it by using the exact lowerCamelCase names shown in the FIELDS list.</li><li>Running <code>--recursive</code> on <code>pod</code> or <code>pod.spec</code> and scrolling by hand. The symptom is a huge output and lost time. Fix it by narrowing the path first or piping into <code>grep -i</code>.</li><li>Forgetting that <code>&lt;[]Container&gt;</code> means a list. The symptom is a YAML error about expecting an array. Fix it by starting each item with a dash.</li><li>Guessing the resource name, such as <code>kubectl explain deploy.spec.pods</code>. The symptom is a "field does not exist" error. Fix it by running <code>kubectl explain deployment.spec</code> and reading the field list.</li><li>Only practicing on Pods. The symptom is blanking on Deployments. Fix it by running <code>kubectl explain deployment.spec.template.spec.containers</code> too.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Run <code>kubectl explain pod</code> to see the top-level sections.</li><li>Add dots, as in <code>pod.spec.containers</code>, to zoom into a section.</li><li>Keep adding dots until you reach the exact field, such as <code>resources</code>.</li><li>Add <code>--recursive</code> to see every nested field at once.</li><li>Pipe into <code>grep -i</code> with the half-word you remember.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
