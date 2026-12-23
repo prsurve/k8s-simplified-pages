@@ -1,0 +1,301 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Your app runs fine on the server, but every connection from your laptop gets refused, and it took me an afternoon to see why. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Your app runs fine on the server, but every connection from your laptop gets refused, and it took me an afternoon to see why.</h1>
+    <div class="caption">My first cloud server 'worked', but nothing outside could reach it, and I spent an afternoon blaming the provider. Here's how to check listening ports on Linux with ss -ltn, and the one-line fix.
+
+If the local address column says 127.0.0.1, only that machine can reach your app. Change the bind address to 0.0.0.0, then test from a second computer.
+
+Takeaway: refused usually means bind address, timeout usually means firewall.
+
+Comment 'SS' with the error you see, and tell me whether it says refused or timeout.
+
+—
+@networks.simplified · Networking explained, one packet at a time.
+
+"Your app is running. You can see it on the server. But when you open it from your laptop, you get connection refused, every single time. This is one of the most common mistakes beginners make, and I made it on my first cloud server. The fix takes two minutes once you know what to look for. We'll find the exact cause with one command, called ss, and then change one setting so other machines can connect. You'll need a Linux server, a small web app, and a second computer on the same network to test from. Quick warning: this video is about the address your app listens on, not firewalls. We'll cover firewalls at the end, because they cause a different problem. So why does this happen? Your app is not broken. It's listening on a door that only opens from inside the house. Every computer has a special address called loopback. It means the machine talking to itself, and it's always the same: one two seven point zero point zero point one. Think of it as a phone that only calls its own extension. Nothing leaves the building, and nothing from outside can dial in. When your app listens on this address, the operating system only hands it traffic that started on this same machine. Here's what happens when your laptop tries to connect. Its packet reaches the server's network card, but the listening socket is locked to loopback, so the packet is turned away. On your laptop, that shows up as connection refused. That's actually a helpful message. It means something answered, and the answer was no. A firewall problem usually looks different. Packets get silently dropped, you wait, and wait, and finally get a timeout. So refused and timeout point to different causes. Keep that in mind, because it decides which layer you debug first. Now let's prove this on a real server instead of trusting my word. The other special address is zero point zero point zero point zero. It's the wildcard, which means listen on every address this machine has. A server might have a loopback address, a private address, and a public address. A wildcard listener accepts traffic on all of them. That's why the fix is usually one setting in your app's config. You change the listen address from loopback to the wildcard. Be careful, though. A wildcard exposes the app on every interface, including ones you may not expect, like a test network you forgot about. My rule: bind to a specific private address when you can, and use the wildcard when the app should accept traffic from any network. Now the important part: how to check which address your app is really using, without guessing. On Linux, the tool for this is ss, short for socket statistics. It replaced the older netstat command on most modern systems. Open a terminal on your server and run ss with three flags: l for listening, t for TCP, and n for numbers instead of names. Each line is one listening socket. The state column should say LISTEN for everything in this list. Now the local address column. This is the key moment. It shows where the socket is bound, and the port number comes after the last colon. If you see one two seven point zero point zero point one, followed by colon eight thousand, your app listens only on loopback. Nothing from another machine can reach it. If you see zero point zero point zero point zero, followed by colon eight thousand, the app accepts traffic on every address. That's the one you want for remote access. Some systems also show double colons. That's the IPv6 version of the wildcard, and it means the same thing: every address. To find which program owns each port, add the p flag. It shows the process name and its ID next to the socket. Sudo is needed here, because process names belong to other users. Without it, many rows show no name at all. Now narrow the list to one port. Pipe the output through grep, and search for the port number you care about. Read the local address column. If the line shows loopback or a specific private address, that is the address your app is bound to. Now we know exactly how the app is bound. Next, we'll reproduce the problem and change it. Let's reproduce this with a tiny app. I'm using Python's built-in web server, listening on port eight thousand, bound to loopback. The startup message confirms the bind address. It says serving on loopback, which matches what we're about to check in the socket list. Run ss again in a second terminal. You'll see the same one two seven point zero point zero point one line, so the socket matches the app. Stop the server with control C. Now we'll change the bind address, from loopback to the wildcard. For Python's web server, the flag is bind. Use the wildcard address to listen on every address this machine has. Here's what changes under the hood. The socket moves from a loopback lock to the wildcard, so packets arriving on the network interface are now accepted. In frameworks like Flask or Node, the same idea is a host setting. Look for the host value that says loopback, and change it to the wildcard. In a Flask app, the call app dot run with host set to one two seven point zero point zero point one becomes host set to zero point zero point zero point zero. The port stays the same. Restart the app, then run ss again to confirm the change took effect. Now the local address should read zero point zero point zero point zero, colon eight thousand. That's the wildcard we wanted. If it still shows loopback, the app is reading config from another file, or an environment variable is overriding your change. That's a classic trap. Always confirm with ss, not with the code you think you edited. Now the real test. Switch to your laptop, or any second machine on the same network, and try to reach the server. First, find the server's private address. On the server, list its network interfaces, and look for the address other machines on your network can use. Look for the inet line under the main network interface. That's the address your laptop should dial. From your laptop, use curl with the server's address and port. A successful response means the app is reachable over the network. Before the fix, this same request would hang or fail. Now it returns the page from the server. Watch the packet's path. It leaves your laptop, crosses the network, and reaches the server's interface. This time, the wildcard socket accepts it. For a quick yes or no check, netcat can test a port without sending a full web request. A success line means the connection worked. A refused line means nothing is listening on that address, or it's still locked to loopback. Let's put the three results side by side, because each one points to a different layer of the problem. Connection refused usually means a bind address problem. A timeout usually means a firewall. A success means you're done. One last piece. Even with a wildcard bind, a firewall can still block the port. On Ubuntu, the common tool is ufw, so check its status first. If the firewall is active and has no rule for your port, open only that port over TCP. Don't open everything just to get unstuck. Recap time. Your app listens on one two seven point zero point zero point one when only that machine can reach it. Check with ss, then change the bind. Remember the three checks: refused points to bind, timeout points to the firewall, and the local address column in ss tells you the truth. If this saved you an afternoon, check the pinned post for the command list, and comment 'SS' along with the error you're seeing right now, so I can help. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>SS</h2><div class="guide"><p>This guide shows you how to tell when an app is bound only to the loopback address, which makes it unreachable from other machines, and how to fix it. By the end, you'll confirm the bind with <code>ss</code>, change it, and prove the app answers from a second computer. This matters because a "refused" error from another machine usually means the app is listening in the wrong place, not that the server or provider is broken.</p>
+<h3>Step 1: Reproduce the error from a second machine</h3>
+<p>Start with the symptom, so you know exactly what you're fixing. Run a small web app on the server, then request it from your laptop. Use <code>--max-time</code> so a hanging request doesn't wait forever.</p>
+<pre data-lang="bash"><code># On your laptop (not the server)
+curl --max-time 10 http://10.0.0.12:8000</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>curl: (7) Failed to connect to 10.0.0.12 port 8000 after 3 ms: Connection refused</code></pre>
+<p>"Connection refused" means your packet reached the server, and the server actively rejected it because nothing accepting connections on that address and port. A timeout would point to a firewall instead, which we'll cover at the end.</p>
+<h3>Step 2: Check the bind address with ss</h3>
+<p>Before you change anything, find out where the app is actually listening. The <code>ss</code> command lists sockets, and <code>-ltnp</code> shows listening TCP sockets with numeric ports and the owning process. Run it on the server with <code>sudo</code>, because process names belong to other users.</p>
+<pre data-lang="bash"><code>sudo ss -ltnp | grep 8000</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>LISTEN 0 5 127.0.0.1:8000 0.0.0.0:* users:(("python3",pid=2841,fd=3))</code></pre>
+<p>Read the <strong>Local Address:Port</strong> column. <code>127.0.0.1:8000</code> is the loopback address, so only processes on this same server can reach the app. An address of <code>0.0.0.0:8000</code> means the app listens on every IPv4 address, and <code>[::]:8000</code> is the IPv6 equivalent. Those are the ones that accept remote connections. This column is the source of truth, so trust it over the code you think you wrote.</p>
+<h3>Step 3: Change the bind address to 0.0.0.0</h3>
+<p>Tell the app to listen on all interfaces, not just loopback. The change is one setting, and the port stays the same. For Python's built-in server, pass the bind address as a flag. In a Flask app, change the <code>host</code> argument in <code>app.run</code>.</p>
+<pre data-lang="bash"><code># Python's built-in web server
+python3 -m http.server 8000 --bind 0.0.0.0</code></pre>
+<pre data-lang="python"><code># app.py (Flask)
+app.run(host="0.0.0.0", port=8000)</code></pre>
+<p>The <code>0.0.0.0</code> wildcard means "accept traffic on every address this machine has," so the socket now accepts packets arriving on the server's private interface. Be deliberate about this. If the app should only serve your private network, bind to the specific private address instead, such as <code>--bind 10.0.0.12</code>.</p>
+<p>Restart the app, then run the same <code>ss</code> command from Step 2. You should now see the wildcard:</p>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>LISTEN 0 5 0.0.0.0:8000 0.0.0.0:* users:(("python3",pid=3017,fd=3))</code></pre>
+<p>If it still shows <code>127.0.0.1</code>, the app is reading config from another file, or an environment variable is overriding your change. Check for both before going further.</p>
+<h3>Step 4: Test from a second machine</h3>
+<p>Confirm the fix from outside the server. First, get the server's private address, which is the one your laptop should use. Look for the <code>inet</code> line on the main network interface.</p>
+<pre data-lang="bash"><code># On the server
+ip -4 addr show eth0</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>2: eth0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc mq state UP group default qlen 1000
+    inet 10.0.0.12/24 brd 10.0.0.255 scope global eth0
+       valid_lft forever preferred_lft forever</code></pre>
+<p>Now repeat the request from your laptop, using the address from the <code>inet</code> line:</p>
+<pre data-lang="bash"><code># On your laptop
+curl --max-time 10 http://10.0.0.12:8000</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>&lt;!DOCTYPE HTML&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;title&gt;Directory listing for /&lt;/title&gt;
+...</code></pre>
+<p>If you want a quick yes-or-no check without fetching a page, <code>nc -vz 10.0.0.12 8000</code> tests the TCP connection alone. Success means the port accepts connections, and refused means nothing is listening where you're pointing.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Editing the code but not restarting the app.</strong> The symptom is that <code>ss</code> still shows <code>127.0.0.1</code> after your change. The fix is to stop the process fully, start it again, and re-run <code>ss</code>.</li><li><strong>Setting the wrong host variable or config file.</strong> The symptom is an unchanged bind even after editing, often caused by an environment variable that overrides the code. The fix is to check the process environment and config files, then confirm with <code>ss</code>.</li><li><strong>Testing from the server itself.</strong> The symptom is that <code>curl localhost:8000</code> works but the laptop still fails. Loopback always works locally, so it proves nothing about remote access. The fix is to test using the server's <code>inet</code> address from another machine.</li><li><strong>Blaming the firewall for a refused error.</strong> The symptom is that you open firewall ports and nothing changes. A refused error means the bind is wrong, so the fix is the bind address. A timeout is the signal for firewall checks.</li><li><strong>Opening every port to get unstuck.</strong> The symptom is a server exposed to the whole internet. The fix is to allow only the one port you need, as shown below.</li></ul>
+<p>If the firewall is the cause, check it first. On Ubuntu, <code>ufw</code> is the common tool:</p>
+<pre data-lang="bash"><code>sudo ufw status
+sudo ufw allow 8000/tcp</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Rule added
+Rule added (v6)</code></pre>
+<h3>Quick recap</h3>
+<ol><li>Reproduce the failure from a second machine and note whether it says refused or timeout.</li><li>Run <code>sudo ss -ltnp</code> and read the Local Address column for your port.</li><li>Change the bind from <code>127.0.0.1</code> to <code>0.0.0.0</code>, or to a specific private address, then restart the app.</li><li>Confirm with <code>ss</code> again, then test from another machine using the server's <code>inet</code> address.</li><li>If you get a timeout instead, check <code>ufw status</code> and allow only the port you need.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
