@@ -1,0 +1,305 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I typed cd in a script and my terminal never moved. — everything.linux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0E0C09;
+    color: #EDE7DA;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8C8474;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #F5A524;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #F5A524;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #FFD08A;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #2A251B;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFD08A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #F5A524;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #FFD08A; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #17140E;
+    color: #FFD08A;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #17140E;
+    border: 1px solid #2A251B;
+    border-left: 3px solid #F5A524;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #EDE7DA;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #8C8474;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #8C8474;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #FFD08A;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #17140E;
+    border: 1px solid #2A251B;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #EDE7DA;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #2A251B;
+    color: #FFD08A;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-cursor scanlines">
+    <div class="brand"><span class="dot"></span><span>everything.linux</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>I typed cd in a script and my terminal never moved.</h1>
+    <div class="caption">I typed cd in a script and my terminal never moved. 🫠
+
+The cd command in a shell script works fine, but the script runs in a child process. That child changes folder, exits, and your shell never notices. Run echo $$ in both places and you'll see two different process IDs.
+
+Takeaway: a script can't change your current shell. Use source script.sh when you want it to.
+
+Save this for the next time a script 'does nothing'. Comment 'SOURCE' if this has bitten you too. What's the dumbest thing you've debugged for an hour?
+
+—
+@everything.linux · Linux explained in plain English
+
+"I wrote a script with one line to change folders. It ran with no errors. And my terminal didn't move an inch. Here's the whole script. One line that jumps into the log folder. Nothing fancy, nothing broken. So I ran it, then checked where I was. Same folder as before. The change worked, so why didn't I move? Here's what actually happens. When you run a script, your shell starts a child process. The folder change happens inside that child. Then the child exits and takes its new folder with it. Your shell never moved. Want proof? Ask your shell for its own process ID. Remember that number. Now ask for it from inside a child shell. Different number. That's a separate process, and the folder change belonged to it. The fix is source. It reads the script and runs every line inside your current shell, with no child process. Now the folder change sticks. Scripts can't move you. Source can. Comment source if this one bit you too. Follow Everything Linux for more Linux explained in plain English."</div>
+    <section class="reply"><h2>SOURCE</h2><div class="guide"><p>By the end of this guide you will be able to prove why a <code>cd</code> inside a script never moves your terminal, and use <code>source</code> to make the folder change stick. This matters because the same child-process rule explains why scripts can't set your environment variables or activate virtual environments either, and it is behind a lot of "my script does nothing" confusion.</p>
+<h3>Why this matters</h3>
+<p>Every time you run <code>./script.sh</code>, your shell starts a <strong>child process</strong> to execute it. The child gets its own working directory and its own variables, copied from the parent. When the child exits, those are thrown away. Your shell never sees the changes.</p>
+<p>Once you understand this, a whole class of bugs stops being mysterious. It is also why tools like Python virtualenvs and <code>.env</code> loaders tell you to <code>source</code> a file instead of running it.</p>
+<h3>Step 1: Create the one-line script</h3>
+<p>We need a script that does one simple thing: change into a folder. First create a folder to jump into, then write the script. The script is a single <code>cd</code> line, so nothing else can be blamed.</p>
+<pre data-lang="bash"><code>mkdir -p ~/demo/logs
+cat &gt; ~/demo/gologs.sh &lt;&lt; 'EOF'
+#!/bin/bash
+cd ~/demo/logs
+EOF
+chmod +x ~/demo/gologs.sh</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code></code></pre>
+<p>The commands print nothing when they succeed. That is normal. Silence means no errors.</p>
+<h3>Step 2: Run it and check where you are</h3>
+<p>Start in your home folder, run the script, then ask the shell where it is with <code>pwd</code>. This reproduces the bug exactly as it happens.</p>
+<pre data-lang="bash"><code>cd ~
+~/demo/gologs.sh
+pwd</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>/home/deploy</code></pre>
+<p>The script ran with no error, yet you are still in <code>/home/deploy</code>. The <code>cd</code> did work, but it worked somewhere else.</p>
+<h3>Step 3: Prove there are two processes</h3>
+<p>The special variable <code>$$</code> holds the process ID (PID) of the current shell. Print it in your shell, then print it from a child shell started with <code>bash -c</code>. The single quotes matter: they stop your current shell from expanding <code>$$</code> before the child sees it.</p>
+<pre data-lang="bash"><code>echo "my shell: $$"
+bash -c 'echo "child shell: $$"'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>my shell: 48213
+child shell: 48977</code></pre>
+<p>Your numbers will differ, but the two will not match. These are two separate processes. The folder change in Step 2 belonged to the child, and it vanished when the child exited.</p>
+<h3>Step 4: Use source to run it in your current shell</h3>
+<p><code>source</code> reads the file and runs each line inside your current shell, with no child process. So the <code>cd</code> changes the shell you are actually typing in.</p>
+<pre data-lang="bash"><code>cd ~
+source ~/demo/gologs.sh
+pwd</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>/home/deploy/demo/logs</code></pre>
+<p>Now the change sticks. In bash and zsh, <code>. ~/demo/gologs.sh</code> does the same thing, since <code>.</code> is the POSIX name for <code>source</code>.</p>
+<h3>Step 5: Confirm source uses the same PID</h3>
+<p>Add an <code>echo $$</code> to the script and run it both ways. This shows the difference directly, instead of taking it on trust.</p>
+<pre data-lang="bash"><code>cat &gt; ~/demo/pid.sh &lt;&lt; 'EOF'
+#!/bin/bash
+echo "script sees PID: $$"
+EOF
+chmod +x ~/demo/pid.sh
+echo "my shell: $$"
+~/demo/pid.sh
+source ~/demo/pid.sh</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>my shell: 48213
+script sees PID: 49102
+script sees PID: 48213</code></pre>
+<p>Run normally, the script gets a new PID. Sourced, it reports your shell's own PID. Same process, so its changes are your changes.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Running <code>./gologs.sh</code> and expecting the folder to change.</strong> Symptom: no error, but <code>pwd</code> shows the same folder. Fix: use <code>source gologs.sh</code> instead.</li><li><strong>Putting <code>$$</code> in double quotes inside <code>bash -c</code>.</strong> Symptom: both lines print the same PID, so the proof seems to fail. Fix: use single quotes around the command so the child expands <code>$$</code> itself.</li><li><strong>Sourcing a script that calls <code>exit</code>.</strong> Symptom: your terminal window closes or your session ends. Fix: use <code>return</code> in sourced scripts, or only source files that don't exit.</li><li><strong>Expecting an exported variable to flow back up.</strong> Symptom: a script sets <code>export APP_ENV=prod</code> but <code>echo $APP_ENV</code> is empty afterwards. Fix: <code>export</code> passes values down to children, never up, so source the script.</li><li><strong>Sourcing untrusted scripts.</strong> Symptom: none until something breaks, because sourced code runs with full access to your shell. Fix: read the file first with <code>cat</code> or <code>less</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Create <code>gologs.sh</code> containing one <code>cd</code> line.</li><li>Run it normally and see that <code>pwd</code> hasn't changed.</li><li>Compare <code>$$</code> in your shell and in <code>bash -c</code> to see two different PIDs.</li><li>Run <code>source gologs.sh</code> and watch the folder change stick.</li><li>Print <code>$$</code> from a script run both ways to confirm that sourcing reuses your shell.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@everything.linux</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/everything.linux/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
