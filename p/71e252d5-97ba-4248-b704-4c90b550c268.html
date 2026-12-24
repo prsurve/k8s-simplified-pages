@@ -1,0 +1,250 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Docker and kubectl are not the same kind of tool, and treating them as one is why beginners get stuck before they start. Here is the order that works. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Docker and kubectl are not the same kind of tool, and treating them as one is why beginners get stuck before they start. Here is the order that works.</h1>
+    <div class="caption">Docker and kubectl are different jobs, and mixing them up is why beginners stall before they start. Here is the order that works for install Docker and kubectl on Linux.
+
+Docker runs containers on your own machine. kubectl sends your requests to a Kubernetes cluster and prints the replies. This walkthrough installs both in the right order and shows the exact checks that prove each one works.
+
+Takeaway: install the runtime first, install kubectl second, and confirm both before you move on.
+
+Which step tripped you up the first time: the Docker group, the checksum, or the PATH? Tell me in the comments.
+
+—
+@k8s.simplified · Kubernetes, one lesson a day
+
+"Docker and kubectl are not the same kind of tool, and treating them as one is why beginners get stuck before they start. Here is the order that works. I am assuming a Linux machine, a terminal, and a user account that can use sudo. That is all you need for this lesson. The answer is simple. Install a container runtime such as Docker first. Then install kubectl. Then confirm both with two version checks. The two checks are the Docker version command and the kubectl client version command. If both print a version, your machine is ready. Most guides skip the reason for the order. So let me give you one, using a picture you already understand: a kitchen and a phone. Docker is the kitchen. It is where the food actually gets cooked. A container is one dish, packed with everything it needs to be served. kubectl is the phone you use to place orders with a restaurant chain. It does not cook anything. It sends your request and reads back the reply. So a phone without a kitchen is still useful, because the restaurant may be elsewhere. But a kitchen without a phone can still cook. That is why the runtime comes first. Now let us put the kitchen in place. We start with Docker, using its official install script, which is the fastest route on most Linux machines. Download the script first, so you can read it before you run it. Trust is good, but checking is better when you are typing sudo. Now run the script with sudo. It adds Docker's package repository, then installs the engine, the Docker command line client, and the containerd runtime. The script can take a few minutes. When it finishes, Docker is installed, but its background service may not be running yet. Tell Linux to start Docker now, and again on every boot. The tool doing this is systemd, the service manager that starts background programs. Some Linux versions print nothing when this works. That silence is normal, so do not panic and reinstall anything yet. Now ask systemd for the state of the Docker service. Watch the word change from inactive to active. That word is your proof the engine is alive. Here is the check. The state should read active. If it reads failed, the engine did not start, and the logs are the next place to look. By default, only root and members of the docker group can talk to the engine. Typing sudo before every command works, but it gets tedious. Add your own user to the docker group. Your account can then reach Docker without sudo on every command. Group changes apply to new sessions only. You can log out and back in, or refresh the group right here in this terminal. A word of caution. Membership in the docker group is effectively root access, because Docker can start containers that touch the host machine. On a shared server, ask before adding anyone to that group. On your own laptop or virtual machine, this setup is normal for learning. Now the first real check. Run the Docker version command. You should see a Client section and a Server section, each with a version number. The client is the command you type. The server is the engine that does the work. Both sections need to print. One alone is not enough. If the server section shows a permission error, the group change has not applied yet. Log out, log back in, and run the same check again. For one more proof, run the hello world image. Docker downloads a tiny test container, runs it, and prints a short message. That message means four things happened: the image was pulled, a container was created, it ran, and it exited cleanly. The kitchen is open. Now kubectl. It is the command line tool you use to ask a Kubernetes cluster questions and give it instructions. You can install it through your package manager, or download the binary directly. This lesson uses the direct download, because it works on most distributions. The download must match your processor. Most desktops and servers are 64-bit Intel or AMD, which uses the amd64 build. ARM machines need arm64. This command downloads the latest stable kubectl binary. It first asks for the newest version number, then fetches the build for that version. Next, download the checksum file for the same version. A checksum is a short fingerprint that identifies the exact bytes of a file. Now compare your download with the official fingerprint. A match prints a line ending in OK. A mismatch means the file is broken or was changed. The checksum check is the one that tells you the download is trustworthy. Watch the line land on OK, and that is your green light. If you see FAILED, delete the file and download it again. Never install a binary that did not pass the check. Always take the binary and its checksum from the same version. Mixing versions makes a good file look broken, and you will waste time chasing ghosts. The checksum step is optional in the official guide. It takes seconds and guards against corrupted downloads, so I recommend keeping it. Keep one version rule in mind. kubectl should be within one minor version of the cluster it talks to. The latest release is a safe default. Make sure the file is named exactly kubectl, with no extra extension. The install step depends on that name, so a typo here will cost you. Install it with the install command. It copies the file into the system bin folder, with root as the owner and the right permissions. Now ask which kubectl your shell finds. The shell searches its list of folders for the name, then prints the path where the file lives. No root access? Put kubectl in a folder inside your home directory, then add that folder to your PATH in your shell profile. Now the first kubectl check. Ask for the client version. It prints without contacting any cluster, so it works right now on this machine. The client version tells you the version of the tool you just installed. A server version needs a cluster, and setting one up comes later. If you want more detail, add the output flag and ask for YAML. It is the same check, with more fields filled in. Both checks should now print version numbers. That is your proof: a runtime that runs containers, and a tool that talks to Kubernetes. Quick recap. Install a container runtime like Docker, add your user to the docker group, and confirm it with the Docker version check. Then install kubectl. Download the binary, verify the checksum, copy the file into a folder on your PATH, and run the client version check. Two tools, two version checks, and one Linux machine ready for Kubernetes. Runtime first, kubectl second, and never skip the proof. Comment DOCKER below if you got stuck at the group step, and tell me your Linux distro. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
