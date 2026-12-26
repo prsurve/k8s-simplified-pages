@@ -1,0 +1,314 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Part 43: Debugging a CrashLoopBackOff. Don't delete the pod. Run kubectl describe pod for Events, then kubectl logs --previous to see why the last container run crashed. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Part 43: Debugging a CrashLoopBackOff. Don't delete the pod. Run kubectl describe pod for Events, then kubectl logs --previous to see why the last container run crashed.</h1>
+    <div class="caption">Part 43: deleting the pod is the most tempting wrong move when you see CrashLoopBackOff. 🛑
+
+Debugging a CrashLoopBackOff takes two commands. Run kubectl describe pod and read the Events at the bottom, then run kubectl logs with --previous to see the error from the last container run that crashed. A replacement pod just repeats the same crash.
+
+Takeaway: Events tell you what Kubernetes did. The previous logs tell you why it crashed.
+
+Save this for the next time a pod won't stay up. Comment 'LOGS' if you used to delete the pod first, and follow so you don't miss Part 44: Jobs and CronJobs.
+—
+@k8s.simplified · Kubernetes, from zero.</div>
+    <section class="reply"><h2>LOGS</h2><div class="guide"><p>When a pod enters <strong>CrashLoopBackOff</strong>, your first instinct might be to delete it and hope the new one starts cleanly. That almost never works because Kubernetes recreates the pod using the exact same configuration, causing the new container to crash immediately. By the end of this guide, you will be able to diagnose why a container is repeatedly failing using two fundamental <code>kubectl</code> commands instead of guessing.</p>
+<h3>Why this matters</h3>
+<p>The status <strong>CrashLoopBackOff</strong> means that a container inside your pod started, encountered a fatal issue, exited, and Kubernetes restarted it. Because it failed multiple times in a row, Kubernetes applies an exponential back-off delay (10s, 20s, 40s, up to 5 minutes) before attempting to start it again to prevent overloading your node. Deleting the pod only resets this timer back to zero; it does not fix the underlying configuration error, missing environment variable, or broken application code.</p>
+<h3>Step 1: Create a failing pod to simulate a crash</h3>
+<p>We will create a namespace called <code>demo</code> and deploy an Nginx pod configured with an invalid command so you can see a realistic crash scenario. This gives us an active, broken workload to inspect without risking a production environment.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl run web --image=nginx:1.27 --namespace=demo -- /bin/sh -c "nginx -g 'daemon off;' &amp;&amp; exit 1"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created
+pod/web created</code></pre>
+<h3>Step 2: Observe the CrashLoopBackOff status</h3>
+<p>Run <code>kubectl get pods</code> to verify the state of your pod and watch how Kubernetes handles the repeated failure. You will see the restart count increase while the status transitions from <code>Error</code> to <code>CrashLoopBackOff</code>.</p>
+<pre data-lang="bash"><code>kubectl get pods --namespace=demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME   READY   STATUS             RESTARTS      AGE
+web    0/1     CrashLoopBackOff   3 (42s ago)   98s</code></pre>
+<h3>Step 3: Inspect Kubernetes Events with describe</h3>
+<p>Run <code>kubectl describe pod</code> to view the pod lifecycle history and see how the cluster is reacting to the crash. The <strong>Events</strong> section at the bottom provides an audit trail of scheduling, image pulling, and container start attempts, confirming whether the problem is environmental or within the process itself.</p>
+<pre data-lang="bash"><code>kubectl describe pod web --namespace=demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Name:             web
+Namespace:        demo
+Priority:         0
+Service Account:  default
+Node:             node-1/192.168.1.10
+Start Time:       Wed, 14 May 2025 10:15:00 +0000
+Labels:           run=web
+Status:           Running
+Containers:
+  web:
+    Container ID:   containerd://abc1234567890
+    Image:          nginx:1.27
+    State:          Waiting
+      Reason:       CrashLoopBackOff
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+    Ready:          False
+    Restart Count:  3
+Events:
+  Type     Reason     Age                   From               Message
+  ----     ------     ----                  ----               -------
+  Normal   Scheduled  2m                    default-scheduler  Successfully assigned demo/web to node-1
+  Normal   Pulled     118s                  kubelet            Container image "nginx:1.27" already present on machine
+  Normal   Created    118s                  kubelet            Created container: web
+  Normal   Started    117s                  kubelet            Started container web
+  Warning  BackOff    14s (x5 over 112s)    kubelet            Back-off restarting failed container web in pod web_demo</code></pre>
+<h3>Step 4: Retrieve the crash logs with the previous flag</h3>
+<p>Events tell you that the container stopped, but they do not capture the standard output or error stream from your code. If you run a standard <code>kubectl logs web</code>, you may see nothing if the container is currently waiting in its back-off period. Use the <code>--previous</code> flag to read the log stream of the specific container instance that just died.</p>
+<pre data-lang="bash"><code>kubectl logs web --namespace=demo --previous</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>2025/05/14 10:16:30 [notice] 1#1: using the "epoll" event method
+2025/05/14 10:16:30 [notice] 1#1: nginx/1.27.0
+2025/05/14 10:16:30 [notice] 1#1: built by gcc 12.2.0 (Debian 12.2.0-14) 
+2025/05/14 10:16:30 [notice] 1#1: OS: Linux 6.1.0-21-amd64
+2025/05/14 10:16:30 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1048576:1048576
+2025/05/14 10:16:30 [notice] 1#1: start worker processes
+2025/05/14 10:16:30 [notice] 1#1: start worker process 29
+command terminated with exit code 1</code></pre>
+<h3>Step 5: Clean up the broken pod</h3>
+<p>Once you identify the root cause in the log output, remove the failing resource so your node stops continuously restarting it.</p>
+<pre data-lang="bash"><code>kubectl delete namespace demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace "demo" deleted</code></pre>
+<h3>Common mistakes</h3>
+<ul><li>Deleting the crashing pod immediately. The symptom is that the newly generated replacement pod shows the same <code>CrashLoopBackOff</code> status within seconds. The fix is to leave the broken pod intact long enough to read its logs and inspect its state.</li><li>Omitting the <code>--previous</code> flag on <code>kubectl logs</code>. The symptom is an empty output or an error stating the container is waiting to start. The fix is to add <code>-p</code> or <code>--previous</code> to target the terminated container instance instead of the pending one.</li><li>Forgetting the <code>-c</code> container flag in multi-container pods. The symptom is an error like <code>a container name must be specified for pod web</code>. The fix is to specify which container you want to debug using <code>kubectl logs web -c web --previous</code>.</li><li>Assuming all crashes are application bugs. The symptom is <code>Exit Code: 137</code> in the <code>kubectl describe</code> output with an empty log file. The fix is to check the <code>Last State</code> section for an <code>OOMKilled</code> reason, which indicates the container was terminated by the Linux kernel for exceeding its memory limit rather than crashing on code.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Check your pod list with <code>kubectl get pods</code> to identify which pods have high restart counts and the <code>CrashLoopBackOff</code> status.</li><li>Run <code>kubectl describe pod &lt;pod-name&gt;</code> to read the <code>Events</code> section and check the container exit code and termination reason.</li><li>Fetch the error output generated right before the process exited by running <code>kubectl logs &lt;pod-name&gt; --previous</code>.</li><li>Resolve the root cause in your manifest or source code before redeploying.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
