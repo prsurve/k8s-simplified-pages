@@ -1,0 +1,301 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Type the same name into two places and you can get two different IP addresses, and nothing looks broken. Here is how to catch it in two minutes with dig. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Type the same name into two places and you can get two different IP addresses, and nothing looks broken. Here is how to catch it in two minutes with dig.</h1>
+    <div class="caption">Same hostname, two answers? That is split-horizon DNS, and it has bitten me on a launch day.
+
+Your office resolver and Google's public one at 8.8.8.8 can return different IPs for the same name, and that is sometimes exactly what a company wants. This is how to check in two minutes with dig, and how to tell a designed difference from a real fault.
+
+Takeaway: compare the two answers, then check which resolver your VPN is using before you blame the app.
+
+Which command do you reach for first when a hostname points somewhere odd? Comment 'SPLIT' and I will read the best answers.
+
+—
+@networks.simplified · Networking, explained plainly.
+
+"Type the same name into two places and you can get two different IP addresses, and nothing will look broken. That behavior is called split-horizon DNS, and it is one of the most confusing problems you will ever debug. Here is the test. Ask your internal resolver, then ask Google's public one, and compare the two IP addresses. If the answers match, you are probably fine. If they differ, your office or VPN is hearing a different story than the internet. I learned this on a launch day, when a staging page loaded for half the company and failed for the other half. This video gives you the exact commands, explains what the output means, and shows how to tell a harmless difference from a real problem. Start with what happens when you type a name. Your device does not know the answer, so it asks a resolver. A resolver is a helper server that does the legwork for you. Think of it as the front desk at a hotel, asking around on your behalf. The resolver starts at the root servers, which point it to the right top-level domain, such as dot com. Then it reaches the authoritative name server, the final source that holds the real record for your domain. Watch the query travel from your laptop to the resolver, then to the root, then to the top level, and finally back with an answer. The answer comes back as a record, usually an A record, which holds an IPv4 address like 203 dot zero dot one dot ten. Notice the key point. The answer depends on who holds the authoritative zone, and which resolver you happened to ask. Resolvers also cache answers for a period set by the TTL, so repeated questions get answered quickly without another trip. Now the twist. A company can run two versions of the same zone, one for people inside the network and one for people outside. That is split-horizon. Some teams call it a DNS view, or split-brain DNS. The name stays the same, but the answer does not. Internal users get a private address on the office network. Public users get a public address that the internet can reach. Why bother? Because the internal address is often a private IP that nobody on the public internet could reach anyway. Here is the picture. Inside the office, the internal resolver answers with a private address. Outside, public resolvers return a public one. Common examples include internal wikis, admin panels, and staging sites that should never appear on the public internet. Companies also use it to keep traffic on the private path, so a laptop on the VPN does not send internal lookups out to the internet. So an IP difference is not automatically a bug. It is a clue, and you need to know what the correct answer should look like. Before running any test, find out which resolver your machine uses right now. On Linux, one common place to look is the resolv dot conf file. You should see a nameserver line with an address. That is the resolver your laptop asks by default. Write it down. Now the test itself. You will use dig, a tool that shows exactly what a resolver returned, including the record type and the TTL. Start with your internal resolver. Replace the example address with your company's real internal DNS server address. Next is Google's public resolver. Same name, same record type, same flags. Only the server changes, and that is the whole experiment. The plus noall and plus answer flags hide the noise and show only the answer section, which is the part you actually care about. Now the fast version. Use plus short to print only the IP address, so you can compare the two resolvers at a glance. Ask Google's resolver the same way, and look at the single address that comes back. Doing it by hand works, but a tiny loop runs both queries at once and labels each output, so you never mix them up. Read the loop output from top to bottom. The first block is internal, the second is public, and each one carries its resolver label. For a third opinion from another public resolver, Cloudflare's address works the same way, and it is a good cross-check. Now ask where the name really lives. The trace option follows the chain of referrals from the root, one hop at a time. If the final answer is a public IP, the internet sees one version of the truth. That is the baseline you compare against. Picture your laptop choosing a resolver based on the network it joins: the office Wi-Fi, your home router, or the VPN tunnel. On Linux with systemd, resolvectl status lists the DNS servers for each interface, including the VPN tunnel adapter. On a Mac, the scutil command with the dns option shows the resolver list the system is actually using right now. Compare that list with the resolver you tested. If the VPN adapter points somewhere else, that explains the mismatch right away. Now the big question. Is the difference expected, or is it a fault? Split-horizon gives different answers on purpose, but only for private names. Here is the first red flag. The public resolver returns an address for an internal-only service, or returns nothing at all. The second red flag is a stale internal record that still points to an old server after a migration nobody finished cleaning up. Check the TTL as well. A short TTL on one side and a long one on the other can make the same fix look random for hours. Read the answer left to right. The name comes first, then the TTL in seconds, then the record type, and finally the value. Write down three things: the resolver you asked, the answer you got, and the TTL. That note makes support tickets much faster to close. A mismatch on an internal name is not always an outage. Often it is a question about what the internal zone should contain. Watch the VPN path once. When you connect, the tunnel can push its own resolver, and every lookup you make follows that choice. This is why the same laptop can reach the wiki from the office and fail from home, even though the name never changed. Test from inside and outside the VPN. Run the same query each time, and keep both outputs side by side in your notes. If the VPN resolver returns a private address and home returns a public one, split-horizon is doing exactly what it was built to do. If the VPN resolver returns nothing, check whether the zone exists on the internal server and whether the name is spelled correctly. Sometimes DNS answers correctly, but the connection still fails because the address is blocked. A ping shows whether the path really opens. A correct DNS answer does not prove the path works. Always confirm the route after the lookup succeeds, not before. Recap time. Ask your internal resolver and a public resolver the same question, then compare the IP addresses that come back. Matching answers mean you are on one view. Different answers mean split-horizon, which is fine only when it was designed on purpose. Use the dig flags, the short output, and your system's resolver list together. That combination is your evidence for every difference you see. The three checks are simple: which resolver your device uses, what each resolver returns, and whether the VPN changes the path. Save this video, because the next time a hostname points somewhere odd, this two minute test will tell you why. Comment SPLIT and tell me what your two resolvers returned. I will reply to the most interesting mismatches in the next video. Check the pinned post for the command cheat sheet. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>SPLIT</h2><div class="guide"><p>By the end of this guide, you will be able to detect split-horizon DNS in under two minutes using <code>dig</code> and determine whether an IP mismatch is intentional architecture or a broken deployment. You will know how to query specific resolvers directly, inspect interface-level DNS assignments, and verify the network route before blaming an application outage.</p>
+<h3>Why this matters</h3>
+<p>Split-horizon DNS (also called split-view or split-brain DNS) serves different IP addresses for the exact same hostname depending on who is asking. Companies use this to keep internal web tools, staging environments, and database clusters routed over private subnets (like <code>10.0.0.0/8</code>) while routing external visitors through public ingress controllers. When a VPN pushes new DNS settings or drops an internal zone, half your team sees the application update while the other half hits a dead server, and traditional application monitoring will not tell you why.</p>
+<h3>Step 1: Identify your current local resolver</h3>
+<p>Before running targeted lookups, you need to know which resolver your operating system is querying by default right now. Inspecting your system resolver configuration gives you the baseline server to test against public resolvers.</p>
+<p>On Linux, check <code>/etc/resolv.conf</code> directly:</p>
+<pre data-lang="bash"><code>grep nameserver /etc/resolv.conf</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>nameserver 10.0.0.2</code></pre>
+<p>If you are on macOS, run <code>scutil --dns</code> to see your active resolvers. If your Linux distribution uses systemd-resolved, run <code>resolvectl status</code> to see the per-interface resolvers assigned to your Wi-Fi and VPN adapters.</p>
+<h3>Step 2: Compare answers across internal and public resolvers</h3>
+<p>Query your internal resolver and a public resolver (such as Google at <code>8.8.8.8</code>) for the same hostname. You use <code>+noall +answer</code> to strip out header comments and display only the resource record, time-to-live (<strong>TTL</strong>), record type, and returned IP address.</p>
+<p>Run the query against your company internal resolver (<code>10.0.0.2</code>), then immediately ask <code>8.8.8.8</code> for the same record:</p>
+<pre data-lang="bash"><code>dig @10.0.0.2 wiki.example.com A +noall +answer
+dig @8.8.8.8 wiki.example.com A +noall +answer</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>wiki.example.com.	300	IN	A	10.0.0.45
+wiki.example.com.	3600	IN	A	198.51.100.24</code></pre>
+<p>The internal resolver returned a private RFC 1918 address (<code>10.0.0.45</code>), while the public resolver returned an internet-routable address (<code>198.51.100.24</code>). This confirms split-horizon DNS is active on this domain.</p>
+<h3>Step 3: Run an automated side-by-side comparison</h3>
+<p>Instead of running queries individually and checking terminal history, use a compact bash loop to query your internal resolver, Google, and Cloudflare in one command. Using <code>+short</code> outputs strictly the resolved IP addresses so differences stand out instantly.</p>
+<p>Run this loop in your terminal:</p>
+<pre data-lang="bash"><code>for dns in 10.0.0.2 8.8.8.8 1.1.1.1; do echo "=== Resolver: $dns ==="; dig @$dns wiki.example.com A +short; done</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>=== Resolver: 10.0.0.2 ===
+10.0.0.45
+=== Resolver: 8.8.8.8 ===
+198.51.100.24
+=== Resolver: 1.1.1.1 ===
+198.51.100.24</code></pre>
+<p>Both public resolvers (<code>8.8.8.8</code> and <code>1.1.1.1</code>) return the identical public IP, while your internal server (<code>10.0.0.2</code>) returns the private target.</p>
+<h3>Step 4: Trace the authoritative public chain</h3>
+<p>To find out what the public internet considers authoritative from the root servers down, run a DNS trace. This bypasses your local caches and follows every delegation step from the root zone (<code>.</code>) to the Top-Level Domain (<code>.com</code>) down to the authoritative nameservers for the domain.</p>
+<p>Run <code>dig</code> with the <code>+trace</code> flag:</p>
+<pre data-lang="bash"><code>dig wiki.example.com +trace</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>.			518400	IN	NS	a.root-servers.net.
+com.			172800	IN	NS	a.gtld-servers.net.
+example.com.		172800	IN	NS	ns1.example.com.
+wiki.example.com.	3600	IN	A	198.51.100.24
+;; Received 54 bytes from 198.51.100.2#53 in 28 ms</code></pre>
+<p>The trace reveals that external DNS authoritative nameservers advertise <code>198.51.100.24</code>. If an internal user cannot connect, their system is either failing to query the internal resolver or the internal authoritative zone has a stale entry.</p>
+<h3>Step 5: Verify network routing to the resolved address</h3>
+<p>A successful DNS query does not mean the network path is open. Once you know which IP address your resolver gave you, verify that your machine has an active route to that address before debugging application code.</p>
+<p>Check the kernel routing table for the returned IP:</p>
+<pre data-lang="bash"><code>ip route get 10.0.0.45</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>10.0.0.45 dev wg0 src 10.0.0.12 uid 1000
+    cache</code></pre>
+<p>The kernel indicates that traffic to <code>10.0.0.45</code> routes out of <code>wg0</code> (the VPN interface) from your assigned client IP <code>10.0.0.12</code>. If the output shows your home router gateway (such as <code>via 192.168.1.1 dev eth0</code>), your VPN client failed to configure routes for the split-horizon subnet.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Testing without specifying the server:</strong> Running <code>dig wiki.example.com</code> queries your OS cache or local stub resolver, masking whether the internal or external server has the bad record. Fix this by explicitly appending <code>@&lt;server-ip&gt;</code> to target each resolver directly.</li><li><strong>Ignoring TTL differences between zones:</strong> Internal views often use short TTLs (like 60 seconds) while public views use longer TTLs (like 3600 seconds). If you update a record, public clients may serve stale records for an hour while internal clients update immediately; always inspect column 2 of the <code>dig</code> output.</li><li><strong>Assuming DNS success guarantees reachability:</strong> The DNS query succeeds because UDP port 53 responded, but firewall rules or missing VPN routes drop TCP port 443 traffic to the returned IP. Always run <code>ip route get &lt;ip&gt;</code> or test the port with <code>nc -zv &lt;ip&gt; 443</code> after checking DNS.</li><li><strong>VPN split-tunnel leaks:</strong> Connecting to a VPN that does not capture default DNS lookups causes the OS to keep asking your home Wi-Fi router for company-internal hostnames. Check <code>resolvectl status</code> or <code>scutil --dns</code> to confirm the tunnel interface owns your corporate search domain.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Check your default resolver in <code>/etc/resolv.conf</code>, <code>resolvectl status</code>, or <code>scutil --dns</code>.</li><li>Compare answers from your internal resolver and a public resolver using <code>dig @&lt;server&gt; &lt;host&gt; +noall +answer</code>.</li><li>Use a short shell loop with <code>+short</code> to check multiple resolvers side by side.</li><li>Run <code>dig &lt;host&gt; +trace</code> to establish the baseline record published to the public internet.</li><li>Verify network layer routing to the resolved address using <code>ip route get &lt;ip&gt;</code>.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
