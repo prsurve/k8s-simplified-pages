@@ -1,0 +1,335 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Most Docker tutorials start with a download page. For a laptop, that is the slow way to get kubectl, and a package manager does the same job in one line. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Most Docker tutorials start with a download page. For a laptop, that is the slow way to get kubectl, and a package manager does the same job in one line.</h1>
+    <div class="caption">Most Docker tutorials start with a download page. For a laptop, that is the slow way to get kubectl, and a package manager does the same job in one line. Install Docker Desktop, then kubectl with Homebrew on Mac or winget and Chocolatey on Windows, and you get the same toolset Linux users have. The step most people skip is the PATH check at the end, because a second copy of kubectl can quietly win. Which part of the setup would you have done by hand? Comment 'SETUP' and I will help.
+—
+@k8s.simplified · Kubernetes, one lesson a day.
+
+"Most setup guides start with a download page and a list of buttons to click. I think that is the slow way. On a Mac or Windows laptop, a package manager gets you the same tools in a few lines. Here is the answer up front. Install Docker Desktop, then install kubectl with a package manager, and you get the same toolset Linux users have. Hand downloads make you track version numbers, move files into folders, and fix the search path yourself. A package manager does those steps for you, and it can update the tool later with one command. On a Mac, the package manager is Homebrew. On Windows, you use winget, or Chocolatey if you already run it. Both paths end with the same two commands you will use in every later lesson. Quick definitions before we touch anything. Docker runs containers. A container is a packaged program with everything it needs to run in the same way on any machine. kubectl is a command line tool. It sends instructions to a Kubernetes cluster, and that cluster can live on your laptop, in a data center, or in a cloud account. Here is the catch. Containers need a Linux kernel. Mac and Windows do not have one, so Docker Desktop starts a small Linux virtual machine in the background, and your containers run inside it. On a Mac, Docker uses Apple's built-in virtualization. On Windows, it uses the Windows Subsystem for Linux, version 2, which is why that Windows feature needs to be on. kubectl works differently. It is a small program on your own machine that sends requests. It does not run containers, and it does not need Docker to start. So you need both tools. Docker gives you the container engine. kubectl gives you the control panel for Kubernetes, which you type into like any other command. On a Linux machine, these two sit side by side with no extra layer. Docker Desktop adds that layer on Mac and Windows, and the commands you type afterward look the same. Start on a Mac. Open Terminal and check your chip type. The manual download links differ between Apple Silicon and Intel, so this matters if you ever skip Homebrew. If the output says arm 64, you have Apple Silicon. If it says x86 underscore 64, you have an Intel chip. Homebrew picks the right build for either one. Next, confirm Homebrew is installed. Homebrew is a package manager. You give it a name, and it downloads the tool and links it into your terminal. Now install Docker Desktop with Homebrew. The cask flag tells Homebrew this is a full Mac app, not a small command line tool. Homebrew links the kubectl program into a folder your terminal already searches. That folder list is called PATH. It is how your shell finds a command by its name. The formula is named kubernetes-cli, but it gives you the kubectl command. Either name works. I use the full name here so the name matches the package. Now check that your terminal can find the tool. The which command prints the file path. If nothing prints, the folder is missing from your PATH. Check the client version next. The client is the kubectl program on your laptop. It reports its version without connecting to any cluster. Open Docker Desktop once from the Applications folder. Accept the prompts, and wait until the whale icon in the menu bar stops animating. With Docker running, check its command line version. A version number means the Docker tool is installed and can talk to the engine. Now Windows. Open PowerShell or Windows Terminal. Recent versions of Windows include winget, so start by checking that it is there. Install Docker Desktop with winget. The dash e flag asks for an exact match, so you get the real app and not a similarly named one. The installer may ask you to enable WSL 2. If it does, accept the prompt, then restart your laptop before you open Docker Desktop for the first time. Open Docker Desktop, accept the terms, and wait for the engine status to show running. Signing in is optional for this series. Now kubectl. Winget installs it from the Kubernetes publisher. The id is Kubernetes dot kubectl, and the exact match flag keeps the install precise. If you prefer Chocolatey, the package is named kubernetes-cli. Chocolatey needs an administrator terminal, so open PowerShell as administrator before you run it. Winget and Chocolatey both add kubectl to your PATH. That change only shows up in new terminal windows, so if the command fails right after install, open a new one. Docker Desktop can also put its own copy of kubectl on your PATH. Two copies can disagree on version, so we will check which one your terminal runs. Here is what happens inside. The installer copies the kubectl program into a folder, then adds that folder to your PATH. Now the name kubectl works from any directory. Check which copy runs. In PowerShell, Get-Command kubectl shows the exact file your terminal picked up. If the path points into the Docker Desktop folder, that is the bundled copy. Move your own install folder earlier in PATH, or remove the bundled copy, then check again. Now the version check. Run kubectl version with the client flag. It asks only for the local tool's version, which is all we need at this stage. For more detail, add output equals yaml. You get the client version as structured text, which helps when you need to report version details later. Check Docker the same way. Docker version prints a client part and a server part. If the server part is missing, Docker Desktop is not running yet. Now the real proof. The hello world image is tiny. Running it downloads a container, starts it, prints a message, and then exits. If you see a message that starts with hello from Docker, your container engine works. That is the whole test, and it does not need a cluster. Before the install, the kubectl command returned command not found. Now the same command returns a version number. That change is the whole point of this video. If the hello world test fails, the usual cause is Docker Desktop still starting. Wait a minute, then run it again before you change anything else. Mistake one: downloading Docker Desktop from a random site. Use the official site or the winget and Homebrew sources, so you know the app is genuine. Mistake two: installing the Intel build on Apple Silicon. It runs through translation, which is slower. Check your chip first, then pick the matching installer. Mistake three: skipping the restart after WSL 2 changes. The feature can look installed while Docker stays stuck until you reboot. Mistake four: trusting the first kubectl you find. Use which on Mac or Get-Command on Windows to confirm the file, because an old copy can hide the new one. Quick recap. Docker Desktop gives you the container engine, running inside a small Linux machine. kubectl gives you the control tool, installed with a package manager. Homebrew on Mac, winget or Chocolatey on Windows. That gives you the same toolset as Linux, and the same commands you will use in every lesson after this one. The next lesson builds directly on this setup, so do not skip the version checks or the hello world test. Everything there depends on them passing. If one step failed, comment SETUP below with the step and your operating system, and I will help. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>SETUP</h2><div class="guide"><p>By the end of this guide, you will have a working Docker container engine and the <code>kubectl</code> command-line tool installed on your Mac or Windows laptop. Setting these tools up with a package manager ensures you get authentic binaries, correct search paths, and simple one-line updates later. This gives you the exact same toolset and command interface used by engineers running production Kubernetes on Linux.</p>
+<h3>Step 1: Install Docker Desktop using a package manager</h3>
+<p>Containers require a Linux kernel to run, so Docker Desktop runs a lightweight Linux virtual machine behind the scenes on macOS and Windows. Using a package manager automates downloading the installer and linking the command-line tools into your system path without visiting a browser download page.</p>
+<p>On macOS, open Terminal and install Docker Desktop with Homebrew:</p>
+<pre data-lang="bash"><code>brew install --cask docker</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>==&gt; Downloading https://desktop.docker.com/mac/main/arm64/Docker.dmg
+==&gt; Installing Cask docker
+==&gt; Moving App 'Docker.app' to '/Applications/Docker.app'
+==&gt; Linking Binary 'docker' to '/usr/local/bin/docker'
+🍺  docker was successfully installed!</code></pre>
+<p>On Windows, open PowerShell or Windows Terminal and install Docker Desktop with <code>winget</code>:</p>
+<pre data-lang="powershell"><code>winget install -e --id Docker.DockerDesktop</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Found Docker Desktop [Docker.DockerDesktop] Version 4.35.0
+This application is licensed to you by its owner.
+Downloading https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe
+Successfully verified installer hash
+Starting package install...
+Successfully installed</code></pre>
+<h3>Step 2: Start Docker Desktop and verify the daemon</h3>
+<p>The CLI tools cannot run containers until the background virtualization layer is active. Open Docker Desktop from your Applications folder on Mac or the Start menu on Windows, accept the service agreement, and wait until the engine finishes starting before checking its status.</p>
+<p>Run the version command to verify that the CLI client can talk to the background engine:</p>
+<pre data-lang="bash"><code>docker version</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Client: Docker Engine - Community
+ Version:           27.3.1
+ OS/Arch:          darwin/arm64
+
+Server: Docker Desktop 4.35.0 (170699)
+ Engine:
+  Version:          27.3.1
+  OS/Arch:          linux/arm64</code></pre>
+<h3>Step 3: Install kubectl with your package manager</h3>
+<p><code>kubectl</code> is the command-line tool you use to communicate with Kubernetes clusters, and it runs natively on your host machine without needing Docker running to execute commands. We install it through the package manager so it is cleanly managed alongside the rest of your developer toolchain.</p>
+<p>On macOS, install the CLI via Homebrew:</p>
+<pre data-lang="bash"><code>brew install kubernetes-cli</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>==&gt; Downloading https://ghcr.io/v2/homebrew/core/kubernetes-cli/manifests/1.31.2
+==&gt; Fetching kubernetes-cli
+==&gt; Pouring kubernetes-cli--1.31.2.arm64_sequoia.bottle.tar.gz
+🍺  /opt/homebrew/Cellar/kubernetes-cli/1.31.2: 236 files, 69.2MB</code></pre>
+<p>On Windows, install the client using <code>winget</code> (or run <code>choco install kubernetes-cli</code> if you use Chocolatey in an elevated shell):</p>
+<pre data-lang="powershell"><code>winget install -e --id Kubernetes.kubectl</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Found Kubernetes kubectl [Kubernetes.kubectl] Version 1.31.2
+Downloading https://dl.k8s.io/release/v1.31.2/bin/windows/amd64/kubectl.exe
+Successfully verified installer hash
+Starting package install...
+Successfully installed</code></pre>
+<h3>Step 4: Verify your search PATH and active binary</h3>
+<p>Docker Desktop often bundles an internal copy of <code>kubectl</code>, which can silently take precedence over the standalone package you installed. Checking the exact file resolution ensures your shell actually runs the binary you expect.</p>
+<p>On macOS, verify which binary is first in your <strong>PATH</strong>:</p>
+<pre data-lang="bash"><code>which kubectl</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>/opt/homebrew/bin/kubectl</code></pre>
+<p>On Windows, verify the command path using PowerShell:</p>
+<pre data-lang="powershell"><code>Get-Command kubectl | Select-Object -ExpandProperty Source</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>C:\Users\username\AppData\Local\Microsoft\WinGet\Links\kubectl.exe</code></pre>
+<h3>Step 5: Test both client tools</h3>
+<p>Confirm that <code>kubectl</code> can run without cluster credentials by asking for client-only details, and then test the Docker engine by launching a temporary container.</p>
+<p>First, verify that <code>kubectl</code> reports its client version:</p>
+<pre data-lang="bash"><code>kubectl version --client --output=yaml</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="yaml"><code>clientVersion:
+  buildDate: "2024-10-22T20:34:54Z"
+  compiler: gc
+  gitCommit: d1be76d790f9b69b4393a5a415b3e648f572718e
+  gitTreeState: clean
+  gitVersion: v1.31.2
+  goVersion: go1.23.2
+  major: "1"
+  minor: "31"
+  platform: darwin/arm64
+kustomizeVersion: v5.4.2</code></pre>
+<p>Next, test your Docker installation by running the official verification container:</p>
+<pre data-lang="bash"><code>docker run --rm hello-world</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Unable to find image 'hello-world:latest' locally
+latest: Pulling from library/hello-world
+c1ec31eb5944: Pull complete 
+Digest: sha256:305243c734571da2d100c8c8b3c3140b61f5c49090957140132a206037fdc609
+Status: Downloaded newer image for hello-world:latest
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.</code></pre>
+<h3>Why this matters</h3>
+<p>Kubernetes does not replace Docker; instead, it manages containers created by container engines. On development laptops running macOS or Windows, local tools must navigate between native host shells and the virtualized Linux layer where containers live. Using package managers to install <code>docker</code> and <code>kubectl</code> gives you deterministic file locations, reproducible upgrade paths, and prevents mismatched versions between your host terminal and your container runtimes.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Skipping the reboot after enabling WSL 2 on Windows</strong>: The Docker installer enables the Virtual Machine Platform, but the subsystem remains dormant until rebooted. The engine stays stuck at "Starting". Fix: Save your work, reboot your laptop, and relaunch Docker Desktop.</li><li><strong>Shadowed kubectl binary from Docker Desktop</strong>: Docker Desktop bundles an internal copy of <code>kubectl</code> that might point to an older release than the standalone tool. Symptom: <code>which kubectl</code> or <code>Get-Command kubectl</code> outputs a path inside <code>/Applications/Docker.app/</code> or <code>Program Files\Docker</code>. Fix: Adjust your system <code>PATH</code> variable so your package manager's bin directory appears ahead of the Docker directory.</li><li><strong>Running client commands while the daemon is starting</strong>: Running <code>docker version</code> or <code>docker run</code> immediately after launching Docker Desktop throws <code>Cannot connect to the Docker daemon</code>. Fix: Check the Docker whale icon in your system tray or menu bar and wait until it stops animating before running commands.</li><li><strong>Using an Intel build on Apple Silicon</strong>: Installing an <code>x86_64</code> package on an <code>arm64</code> Mac forces your system to run the VM under Rosetta translation, causing heavy battery drain and sluggish container builds. Fix: Let Homebrew determine the platform automatically, or verify your architecture with <code>uname -m</code> before choosing manual packages.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Install Docker Desktop using Homebrew on macOS or <code>winget</code> on Windows.</li><li>Launch the Docker Desktop application to start the background virtualization layer.</li><li>Install the <code>kubectl</code> CLI using your package manager.</li><li>Verify your shell <code>PATH</code> to ensure the correct package manager binary runs.</li><li>Check <code>kubectl version --client</code> and run the <code>hello-world</code> image to confirm both tools work.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
