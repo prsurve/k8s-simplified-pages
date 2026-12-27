@@ -1,0 +1,286 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Your laptop and phone share one public IP. So how does the router know whose reply is whose? — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>Your laptop and phone share one public IP. So how does the router know whose reply is whose?</h1>
+    <div class="caption">I once blamed DNS for an outage that was really a full NAT table.
+
+Here is how NAT works, in one line: every device at home shares one public IP, and the router tells their replies apart using port numbers. You can see it yourself. Run curl ifconfig.me on two devices and you get the same address. Then run conntrack -L on a Linux router and read the table that maps each reply back to the right device.
+
+Takeaway: the public IP is shared, the port is what makes each conversation unique.
+
+Save this for the next time connections die randomly behind a router. Comment 'NAT' and I'll cover port forwarding next. Did you know your router keeps a table like this?
+
+—
+@networks.simplified · networking, explained in plain English
+
+"Your laptop and your phone share one public address. So when a reply comes back from the internet, who gets it? Ask a website for your public address from both devices. Same answer, every single time. Think of your router as a hotel front desk. One street address, but every guest gets a room number. Your laptop sends a packet from a private address and a port. The router swaps in its public address and a fresh port, and writes the swap down. When the reply arrives, it swaps everything back. On a Linux router, you can read that connection tracking table. Each line pairs the original sender with the reply it expects back. Here is where it breaks. Entries expire, and the table can fill up. Then a reply matches nothing, and the router drops it. So when connections randomly die behind a NAT, compare the entry count to the maximum. The rule: one shared address, and the port tells replies apart. Comment NAT for more. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>NAT</h2><div class="guide"><p>By the end of this guide, you will understand exactly how Network Address Translation (NAT) lets dozens of devices share one public IP address without their traffic getting crossed. You will learn how to verify your shared public IP across multiple machines, inspect the actual connection tracking table inside a Linux gateway, and diagnose traffic drops caused by exhausted NAT state tables.</p>
+<h3>Step 1: Verify your shared public address</h3>
+<p>Find your device's external IP address to confirm that devices on the same local network share an identical public identity on the internet. Run this command on your workstation, and then run the exact same command on a second machine (like your phone via a terminal app, or another laptop on the same Wi-Fi).</p>
+<pre data-lang="bash"><code>curl -s https://ifconfig.me</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>203.0.113.45</code></pre>
+<p>Both devices return <code>203.0.113.45</code> even though your laptop might have the private address <code>192.168.1.50</code> and your phone has <code>192.168.1.51</code>. The outside world only sees the single public address assigned to your router's external interface.</p>
+<h3>Step 2: Generate an outbound connection with a specific source port</h3>
+<p>Make an outbound HTTPS connection while observing the local ephemeral port chosen by your operating system. We will query <code>example.com</code> through <code>curl</code> using the <code>--local-port</code> flag to fix the client port to <code>45000</code> so we can track it easily on the router.</p>
+<pre data-lang="bash"><code>curl -v --local-port 45000 https://example.com:443 &gt; /dev/null</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>*   Trying 93.184.216.34:443...
+* Connected to example.com (93.184.216.34) port 443
+&gt; GET / HTTP/1.1
+&gt; Host: example.com
+&gt; User-Agent: curl/7.88.1
+&gt; Accept: */*
+&lt; HTTP/1.1 200 OK</code></pre>
+<p>Your client machine just established a connection from internal address <code>192.168.1.50:45000</code> to <code>93.184.216.34:443</code>. When this traffic hits the router, the router performs <strong>source NAT</strong> (specifically PAT, or Port Address Translation) by replacing <code>192.168.1.50:45000</code> with <code>203.0.113.45</code> and an external port it chooses itself.</p>
+<h3>Step 3: Inspect the live NAT connection tracking table</h3>
+<p>Log into your Linux-based router or cloud gateway (such as an AWS NAT instance or home lab firewall) to read the kernel's active connection tracking table. The <code>conntrack</code> utility prints every active flow along with the original request parameters and the expected reply parameters.</p>
+<pre data-lang="bash"><code>conntrack -L -p tcp --dport 443</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>tcp      6 118 ESTABLISHED src=192.168.1.50 dst=93.184.216.34 sport=45000 dport=443 src=93.184.216.34 dst=203.0.113.45 sport=443 dport=51204 [ASSURED] mark=0 use=1</code></pre>
+<p>Look closely at the two halves of that output line. The first half records the original packet: client <code>192.168.1.50:45000</code> sending to server <code>93.184.216.34:443</code>. The second half describes the expected reply: server <code>93.184.216.34:443</code> sending to the router's public IP <code>203.0.113.45:51204</code>. The router assigned port <code>51204</code> to this connection. When packets arrive on port <code>51204</code>, the router rewrites the destination to <code>192.168.1.50:45000</code> and forwards them inside.</p>
+<h3>Step 4: Check if your NAT table is full</h3>
+<p>Every NAT router has a hardware or memory limit on how many simultaneous translations it can store. Check your Linux gateway's current translation count against the absolute maximum limit configured in the kernel.</p>
+<pre data-lang="bash"><code>cat /proc/sys/net/netfilter/nf_conntrack_count /proc/sys/net/netfilter/nf_conntrack_max</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>1432
+262144</code></pre>
+<p>The first number is the current number of tracked flows (<code>1432</code>), and the second is the ceiling (<code>262144</code>). If the count ever reaches the max limit, the kernel drops new outbound connection attempts immediately because it cannot allocate a tracking state for them.</p>
+<h3>Why this matters</h3>
+<p>In production environments like Kubernetes clusters or AWS VPCs, multiple private instances route outbound traffic through shared NAT Gateways. If your applications open thousands of short-lived connections without connection pooling, the NAT tracking table on your gateway can fill up instantly.</p>
+<p>Engineers frequently misdiagnose this failure mode as a DNS outage or external server downtime because <code>curl</code> hangs while attempting to resolve or connect. In reality, the DNS queries or TCP SYN packets leave the instance but get dropped at the router because there are no available tracking slots left in the state table.</p>
+<h3>Common mistakes</h3>
+<ul><li><strong>Blaming DNS for dropped packets</strong>: Connections suddenly time out under load, leading you to suspect your internal DNS resolver. Check <code>dmesg -T | grep nf_conntrack</code> on the gateway; if you see <code>nf_conntrack: table full, dropping packet</code>, the issue is NAT table exhaustion, not name resolution.</li><li><strong>Forgetting connection pooling</strong>: Applications open and close hundreds of database or API connections every second, creating thousands of <code>TIME_WAIT</code> entries in the conntrack table that take minutes to expire. Fix this by enabling HTTP keep-alives and TCP connection reuse in your application clients.</li><li><strong>Assuming the source port stays unchanged</strong>: Engineers configure firewall rules expecting an external server to see source port <code>45000</code> because the client opened it locally. NAT gateways rewrite the source port almost every time; never write firewall rules on upstream destinations that depend on specific client source ports.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Verify that all private hosts behind the same router display the same public IP address using <code>curl -s https://ifconfig.me</code>.</li><li>Generate traffic from a client machine to establish a distinct layer 4 TCP socket session.</li><li>Read the translation mapping on your gateway using <code>conntrack -L</code> to see how private IP/port pairs match up with public IP/port pairs.</li><li>Compare <code>nf_conntrack_count</code> against <code>nf_conntrack_max</code> to ensure your router is not dropping traffic due to table exhaustion.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
