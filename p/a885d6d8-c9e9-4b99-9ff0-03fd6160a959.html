@@ -1,0 +1,341 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Part 45: A Deployment, a Service and a ConfigMap, applied together, are the core of almost every real Kubernetes app. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Part 45: A Deployment, a Service and a ConfigMap, applied together, are the core of almost every real Kubernetes app.</h1>
+    <div class="caption">Part 45, the final part: I used to think a real Kubernetes app needed a pile of exotic objects.
+To deploy an app on Kubernetes, you only need three: a Deployment keeps your Pods running, a Service gives them one steady address, and a ConfigMap holds their settings.
+Apply them together in one file and you have the core of almost every real app.
+Takeaway: Deployment + Service + ConfigMap = a real app.
+Save this for your first deploy. Comment 'APP' and I'll send the YAML. Which of the three confused you most at first?
+—
+@k8s.simplified · Kubernetes, simplified.</div>
+    <section class="reply"><h2>APP</h2><div class="guide"><p>By the end of this guide you will deploy a complete small app on Kubernetes using a Deployment, a Service and a ConfigMap, all applied from a single file. You will also verify that three Pods are running and that the Service reaches them.</p>
+<p>This matters because these three objects are the core of almost every real app. Once you can run, expose and configure a workload, everything else you learn builds on this pattern.</p>
+<h3>Why this matters</h3>
+<p>Each object solves one problem. A <strong>Deployment</strong> keeps your chosen number of Pods running and replaces any that die. A <strong>Service</strong> gives those Pods one steady address, because Pod IPs change every time a Pod is replaced. A <strong>ConfigMap</strong> keeps settings outside your image, so you can change configuration without rebuilding the container.</p>
+<p>They connect through simple mechanisms. The Service finds Pods by <strong>label</strong>, and the Pods read the ConfigMap by <strong>name</strong>. If you understand those two links, you understand the whole app.</p>
+<h3>Step 1: Create the namespace</h3>
+<p>First, create a namespace called <code>demo</code>. A namespace keeps this practice app separate from everything else in your cluster, and it makes cleanup a single command at the end.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created</code></pre>
+<h3>Step 2: Write the ConfigMap</h3>
+<p>Next, define the settings. A ConfigMap is a set of plain key and value pairs. Here we store a greeting and a log level. Save the YAML below in a file called <code>app.yaml</code>. We will add the other two objects to the same file in the next steps.</p>
+<pre data-lang="yaml"><code>apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+  namespace: demo
+data:
+  APP_GREETING: "Hello from K8s Simplified"
+  LOG_LEVEL: "info"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>(nothing yet - this is only a file. We apply everything together in Step 5.)</code></pre>
+<h3>Step 3: Add the Deployment</h3>
+<p>Now add the Deployment to the same file. Separate objects in one file with a line containing three dashes. The Deployment asks for 3 replicas of <code>nginx:1.27</code>. The <code>envFrom</code> block loads every key from <code>web-config</code> into the container as environment variables. The label <code>app: web</code> is what the Service will use to find these Pods.</p>
+<pre data-lang="yaml"><code>---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          ports:
+            - containerPort: 80
+          envFrom:
+            - configMapRef:
+                name: web-config</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>(nothing yet - still editing the file.)</code></pre>
+<p>The <code>selector.matchLabels</code> value must match the labels under <code>template.metadata</code>. If they differ, Kubernetes rejects the Deployment.</p>
+<h3>Step 4: Add the Service</h3>
+<p>Finally, add the Service. It selects every Pod labelled <code>app: web</code> and sends traffic to whichever ones are running. Port 80 on the Service forwards to port 80 in the containers. The default type, <code>ClusterIP</code>, gives an address that works inside the cluster.</p>
+<pre data-lang="yaml"><code>---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: demo
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>(nothing yet - the file is complete. Next we apply it.)</code></pre>
+<h3>Step 5: Apply all three together</h3>
+<p>Apply the whole file with one command. Kubernetes creates every object in it. Applying them together means the ConfigMap exists before the Pods try to read it.</p>
+<pre data-lang="bash"><code>kubectl apply -f app.yaml</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>configmap/web-config created
+deployment.apps/web created
+service/web created</code></pre>
+<h3>Step 6: Check that it worked</h3>
+<p>Ask Kubernetes for the Deployments in the namespace. The READY column should read <code>3/3</code>, which means all three Pods are running. Then check the Service and its endpoints, which are the Pod addresses it found by label.</p>
+<pre data-lang="bash"><code>kubectl get deployments -n demo
+kubectl get service web -n demo
+kubectl get endpoints web -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+web    3/3     3            3           25s
+
+NAME   TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+web    ClusterIP   10.96.142.87   &lt;none&gt;        80/TCP    25s
+
+NAME   ENDPOINTS                                   AGE
+web    10.244.0.5:80,10.244.0.6:80,10.244.0.7:80   25s</code></pre>
+<p>Your IP addresses will differ. What matters is that the endpoints list shows three entries. To confirm the ConfigMap reached a Pod, read an environment variable from the Deployment:</p>
+<pre data-lang="bash"><code>kubectl exec -n demo deploy/web -- printenv APP_GREETING</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Hello from K8s Simplified</code></pre>
+<h3>Common mistakes</h3>
+<ul><li><strong>Labels that do not match.</strong> The Service shows <code>&lt;none&gt;</code> under endpoints and traffic goes nowhere. Make sure the Service <code>selector</code> matches the Pod template labels exactly, including spelling and case.</li><li><strong>Forgetting the namespace.</strong> <code>kubectl get deployments</code> says <code>No resources found</code> even though you applied the file. Add <code>-n demo</code> to every command, or set it as default with <code>kubectl config set-context --current --namespace=demo</code>.</li><li><strong>Wrong ConfigMap name.</strong> Pods show <code>CreateContainerConfigError</code>. Check that <code>configMapRef.name</code> matches the ConfigMap <code>metadata.name</code>, and that both are in the same namespace.</li><li><strong>Editing the ConfigMap and expecting instant change.</strong> Environment variables are read only when a container starts, so running Pods keep the old values. Run <code>kubectl rollout restart deployment/web -n demo</code> to pick up the new settings.</li><li><strong>Mismatched selector and template labels.</strong> <code>kubectl apply</code> fails with a validation error about the selector. Make <code>spec.selector.matchLabels</code> match <code>spec.template.metadata.labels</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Create the <code>demo</code> namespace with <code>kubectl create namespace demo</code>.</li><li>Write the ConfigMap <code>web-config</code> to hold your settings.</li><li>Add the Deployment <code>web</code> with 3 replicas and the label <code>app: web</code>.</li><li>Add the Service <code>web</code> that selects <code>app: web</code>.</li><li>Apply the whole file with <code>kubectl apply -f app.yaml</code>.</li><li>Verify with <code>kubectl get deployments -n demo</code> and look for <code>3/3</code>.</li></ol>
+<p>You can now run, expose and configure an app. To clean up, run <code>kubectl delete namespace demo</code>. Next, learn Secrets, storage and Ingress.</p></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
