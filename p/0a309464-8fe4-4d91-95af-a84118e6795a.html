@@ -1,0 +1,292 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I blamed the firewall for an hour. The SYN packet was already on the server. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>I blamed the firewall for an hour. The SYN packet was already on the server.</h1>
+    <div class="caption">I blamed the firewall for an hour. The SYN packet was already on the server.
+
+Connection timed out is the most useless error in networking, because it never says who dropped the packet. Here is how to debug a connection timeout with tcpdump: run it on the server, retry the connection, and see whether the SYN ever shows up.
+
+No SYN means the packet died before the server, so check the firewall or security group. SYN but no reply means the problem is on the server itself.
+
+Takeaway: stop guessing from the client side. Listen at the server's door.
+
+Save this for your next timeout. Comment 'PACKETS' and I'll send the cheat sheet. When did a timeout last fool you: the firewall or the app?
+
+—
+@networks.simplified · Networking, explained like a packet's journey
+
+"Connection timed out. Is it the firewall, or is your app broken? One command on the server tells you which, in under a minute. A timeout means nobody answered. Not a no, just silence. And silence has two suspects. Either something blocked the packet on the way, or the server got it and ignored it. So stop guessing from your laptop. Go to the server and listen at its network card while you retry the connection. Think of it as watching the front door. Run tcpdump on the server, on any interface, with no name lookups, filtered to port four forty three. Now retry the failing connection from your laptop. Every connection starts with a SYN, the first knock on the door. If tcpdump shows nothing, that knock never arrived. The packet died on the way. Check the firewall, the security group, or the route. Now the twist. You see the SYN arrive, but no reply ever leaves. The network did its job. The problem is on the server itself: the app is not listening, it is hung, or a local rule drops it. I once blamed a security group for an entire hour. The SYN was arriving the whole time. The app had crashed. Remember this. No SYN, blame the network. SYN but no reply, blame the server. Comment PACKETS and I will send you the cheat sheet. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>PACKETS</h2><div class="guide"><p>By the end of this guide, you will be able to diagnose any "Connection timed out" error in under two minutes using a single <code>tcpdump</code> command. You will stop guessing whether an outage is caused by a transit firewall or your own application stack. This simple workflow cuts your debugging scope directly in half right at the start of any incident.</p>
+<h3>Step 1: Reproduce the timeout from the client</h3>
+<p>Before touching the server, confirm the exact behavior from your client machine to make sure you have the destination IP and port correct. Run a standard <code>curl</code> command with explicit timeout flags to catch the failure fast.</p>
+<pre data-lang="bash"><code>curl -v --connect-timeout 5 https://10.0.0.12:443</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>*   Trying 10.0.0.12:443...
+* Connection timed out after 5001 milliseconds
+* Closing connection 0
+curl: (28) Connection timed out after 5001 milliseconds</code></pre>
+<h3>Step 2: Listen for incoming knocks on the server</h3>
+<p>Log into the destination host <code>web-1</code> and listen directly on its network interface. We use <code>tcpdump -nn</code> to disable DNS and port name lookups so output prints instantly, and filter specifically for port 443.</p>
+<pre data-lang="bash"><code>sudo tcpdump -nn -i any port 443</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>tcpdump: data link type LINUX_SLL2
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 262144 bytes</code></pre>
+<h3>Step 3: Trigger the client request while observing tcpdump</h3>
+<p>Keep the <code>tcpdump</code> session running in your terminal on <code>web-1</code>, then execute the <code>curl</code> command again from your client machine (10.0.0.50). Watch the server console closely to see if the initial TCP <strong>SYN</strong> packet arrives at the network interface.</p>
+<pre data-lang="bash"><code># Run this on your client (10.0.0.50):
+curl -v --connect-timeout 5 https://10.0.0.12:443</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>14:22:01.104829 eth0 In  IP 10.0.0.50.54820 &gt; 10.0.0.12.443: Flags [S], seq 3829104812, win 64240, options [mss 1460,sackOK,TS val 2849102 ecr 0,nop,wscale 7], length 0
+14:22:02.108210 eth0 In  IP 10.0.0.50.54820 &gt; 10.0.0.12.443: Flags [S], seq 3829104812, win 64240, options [mss 1460,sackOK,TS val 2849202 ecr 0,nop,wscale 7], length 0</code></pre>
+<h3>Step 4: Interpret the packet trace</h3>
+<p>Analyze the result printed by <code>tcpdump</code>. If no packets appear at all, the <strong>SYN</strong> packet was dropped upstream by an external firewall, a cloud security group, or a routing table. If you see the incoming <code>Flags [S]</code> line repeated without an outgoing <code>Flags [S.]</code> line (SYN-ACK), the packet reached the server, but the host operating system or the application failed to reply.</p>
+<pre data-lang="bash"><code># Check if your web process is actually bound to port 443
+sudo ss -tulpn '( sport = :443 )'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess</code></pre>
+<h3>Step 5: Check host-level packet filters</h3>
+<p>If <code>ss</code> shows your process is listening but <code>tcpdump</code> shows incoming SYN packets with zero outbound replies, local host firewalls like <code>nftables</code> or <code>iptables</code> are silently dropping the packets. Inspect the active Linux firewall rules to verify whether port 443 is explicitly dropped.</p>
+<pre data-lang="bash"><code>sudo iptables -L INPUT -v -n --line-numbers</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Chain INPUT (policy ACCEPT 0 packets, 0 bytes)
+num   pkts bytes target     prot opt in     out     source       destination         
+1      142  8520 DROP       tcp  --  *      *       0.0.0.0/0    0.0.0.0/0    tcp dpt:443</code></pre>
+<h3>Why this matters</h3>
+<p>A network timeout is ambiguous because silence provides no error code. When a client says "Connection timed out", it simply means its initial <strong>SYN</strong> packet was sent into the void without a response before the timer expired.</p>
+<p>By positioning yourself on the server interface, you eliminate the entire path between client and host. In one move, you divide the problem into two distinct domains: transit issues (middleboxes, transit routes, security groups) versus endpoint issues (host firewalls, crashed daemons, or unassigned local listeners).</p>
+<h3>Common mistakes</h3>
+<ul><li>Binding to localhost: The application binds to <code>127.0.0.1:443</code> instead of <code>0.0.0.0:443</code>. The symptom is incoming SYN packets on <code>eth0</code> causing immediate TCP <strong>RST</strong> packets or silent drops, while local curls on the server work fine. Fix this by configuring your application service to bind to all interfaces (<code>0.0.0.0</code> or <code>::</code>).</li><li>Capturing on the wrong interface: Running <code>tcpdump -i eth1</code> when traffic arrives on <code>eth0</code>. The symptom is an empty capture even though the packet is hitting the host. Fix this by specifying <code>-i any</code> during initial triage.</li><li>Forgetting the <code>-n</code> flag: Running bare <code>tcpdump port 443</code>. The symptom is delayed or hung output because <code>tcpdump</code> attempts reverse DNS queries on the client IP while you are trying to read real-time traffic. Fix this by always supplying <code>-nn</code>.</li><li>Dropping with local firewalls: Forgetting that cloud base images often include <code>ufw</code> or <code>firewalld</code> running alongside cloud security groups. The symptom is security group rules are wide open, yet the server drops incoming SYN frames. Fix this by inspecting <code>nftables</code>, <code>iptables</code>, or system firewall daemons.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Trigger a fast-failing connection attempt from the client to replicate the timeout.</li><li>Run <code>tcpdump -nn -i any port 443</code> directly on the server.</li><li>Retry the connection while watching the server console for an incoming SYN packet.</li><li>If no packet arrives, troubleshoot your upstream cloud firewalls and network routing.</li><li>If the SYN arrives without a SYN-ACK reply, inspect local listening sockets with <code>ss</code> and host firewall rules with <code>iptables</code>.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
