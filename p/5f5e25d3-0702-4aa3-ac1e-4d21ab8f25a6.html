@@ -1,0 +1,286 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I pressed Ctrl+S by accident, my terminal froze, and nothing on screen told me why. — everything.linux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0E0C09;
+    color: #EDE7DA;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8C8474;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #F5A524;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #F5A524;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #FFD08A;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #2A251B;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFD08A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #EDE7DA;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #F5A524;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #FFD08A; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #17140E;
+    color: #FFD08A;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #17140E;
+    border: 1px solid #2A251B;
+    border-left: 3px solid #F5A524;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #EDE7DA;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #8C8474;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #8C8474;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #FFD08A;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #17140E;
+    border: 1px solid #2A251B;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #EDE7DA;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #2A251B;
+    color: #FFD08A;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-cursor scanlines">
+    <div class="brand"><span class="dot"></span><span>everything.linux</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>I pressed Ctrl+S by accident, my terminal froze, and nothing on screen told me why.</h1>
+    <div class="caption">I pressed Ctrl+S by accident and my terminal froze. Here is the Linux terminal fix that actually works.
+The trick is Ctrl+Q. Ctrl+S sends a pause signal called XOFF, so your output stops. Ctrl+Q sends XON to resume it, and nothing is actually broken.
+We cover why this happens, how to check the flow control setting, and how to make the fix permanent in your shell.
+Takeaway: Ctrl+S pauses, Ctrl+Q resumes, Ctrl+C kills. Comment 'FROZEN' and I will send the cheat sheet. Has this happened to you on your first day with Linux?
+—
+@everything.linux · Linux explained from the terminal up
+
+"Your terminal just stopped responding. No error, no crash, nothing. You type and nothing shows up. Before you panic and kill the window, here is the one key that usually fixes it. I have been there. Early on, I was watching a log scroll and I pressed a key combination I did not even know existed. The screen went silent. That key was Ctrl plus S. I thought I had broken the machine. I closed the window, lost my work, and felt very stupid. Here is the good news. Nothing broke. Your terminal did exactly what it was designed to do, and the fix takes one keypress. In this video we will cover what Ctrl S does, why Ctrl Q undoes it, how to check your terminal settings, and how to make the fix permanent. Let's start with a simple idea. Your terminal and the program running inside it are two separate things, passing text back and forth. Think of a long printout coming off a machine. The program pushes text out faster than your screen can always draw it. To handle that, the terminal keeps a small holding area for text waiting to be drawn. Usually you never think about it. Now let's see it. This command prints the same line forever, like a log file that never ends. Watch it scroll. While it scrolls, I press Ctrl S. Watch what happens. The text stops moving, but nothing else on the screen changes. This is the trick. Ctrl S sends a special signal called XOFF, which tells the terminal to hold output. It is a message, not a crash. The program is still running. It is still producing text. The terminal has stopped accepting it, so the text piles up behind the scenes. This is why it feels frozen. Your keystrokes may still go in, but nothing appears, and the screen looks dead. This habit comes from old serial terminals, back in the 1970s and 80s, where a slow printer needed a way to say wait. Those signals have names. XOFF, spelled X O F F, is ASCII character nineteen. XON, spelled X O N, is character seventeen. Yes, they are real. Think of a traffic light. Red means stop sending, green means go. XOFF is the red light, and XON is the green one. Ctrl S is just a keyboard shortcut that sends the red light. Ctrl Q sends the green light. Same channel, opposite message. A simple way to remember it: S for stop, and Q for quit the pause. You do not need the history to use the shortcut. This flow control goes back to when terminals and modems were joined by slow serial cables. The sender needed to be told when to slow down. Modern machines are fast, but the behavior stayed around as a default. So Ctrl S still pauses output in most Linux terminals. The kernel handles this through the terminal driver, the layer that sits between your program and your screen. That layer does the pausing. Here is the mechanism. The program keeps producing text, the holding area fills up, and the terminal waits for the green light. Now the fix. Click into the frozen terminal so it has focus. Then press Ctrl plus Q, the green light. Watch the screen. The buffered text floods out, and the scrolling picks up right where it stopped. Try it yourself. Start the endless command, press Ctrl S to freeze it, then press Ctrl Q to bring it back. Now stop it with Ctrl C. Ctrl C sends an interrupt that kills the program, and it is the one shortcut you should always know. Here is the difference. Ctrl S and Ctrl Q only pause and resume. Ctrl C ends the job completely. If Ctrl Q seems to do nothing, the terminal may not be the window you think it is. Check that it has focus, then try once more. Some apps and terminal multiplexers can also catch these keys before they reach the shell. That is why the fix sometimes fails for people. So far, this is a band-aid. Next, we check the setting that makes Ctrl S behave this way in the first place. Linux stores terminal behavior in settings you can read and change. The tool is called s t t y, short for set terminal. Let's ask the terminal what it is doing. This command lists every setting and filters for the flow control flag. If ixon shows up plain, flow control is on, and that is why Ctrl S freezes your screen. If it shows with a minus in front, it is off. The ixon setting is a flag. Flags are simple on or off switches inside the terminal driver, like light switches on a control panel. The name stands for input XON. It means the terminal listens for those pause and resume keys coming from your keyboard. Here is something I wish I had known early. This setting applies to your terminal session, not to the whole system, so it is safe to test. Picture the flag as a gate. When ixon is on, Ctrl S closes the gate. When it is off, the key does nothing special. Before we change anything, remember this check. You will run it again after the change, so you can see the flag flip. To turn flow control off for this session, use s t t y with a minus sign in front of ixon. The minus turns the flag off. Now run the endless command again and press Ctrl S. The output should keep scrolling, because the terminal no longer listens for the pause key. Press Ctrl C to stop it, then check the flag again. This time it should show the minus sign in front. This works immediately. You do not need to restart anything, and you can apply it to the window you are already using. But remember, this is temporary. Close the terminal and the setting goes with it, so the freeze can come back in a new window. A careful warning. Some people rely on Ctrl S and Ctrl Q, especially on old serial consoles. Turn this off only if you do not need them. To make the fix stick, add the same command to your shell startup file. In most setups, that file is dot bashrc in your home folder. Every new terminal now reads that file and runs the command. The flag gets turned off automatically, so the freeze does not come back. Quick warning. Add the line only once. Running it many times is harmless, but it clutters your file and makes it harder to read later. Open a brand new terminal and run the check command. If you see the minus sign in front of ixon, the permanent fix is working. Quick recap. Ctrl S pauses terminal output with XOFF. Ctrl Q resumes it with XON. Ctrl C stops the program completely. If your terminal freezes, press Ctrl Q first. If you want the freeze gone for good, turn off ixon with s t t y, then add that line to your startup file. Comment the word FROZEN below if this helped, or tell me which key froze your terminal first. Check the pinned post for the cheat sheet. Follow Everything Linux for more Linux explained in plain English."</div>
+    <section class="reply"><h2>FROZEN</h2><div class="guide"><p>By the end of this guide, you will understand why pressing <code>Ctrl+S</code> freezes your terminal, how to unfreeze it instantly, and how to disable the shortcut permanently. This prevents accidental lockups while monitoring logs or editing files on remote production servers.</p>
+<h3>Step 1: Reproduce the freeze and recover with flow control</h3>
+<p>To understand what happened to your screen, start a continuous stream of text and pause it using the terminal's built-in flow control. Run an endless loop that prints a status message, press <code>Ctrl+S</code> to pause output, press <code>Ctrl+Q</code> to resume, and finally kill the loop with <code>Ctrl+C</code>.</p>
+<pre data-lang="bash"><code>while true; do echo "service nginx running..."; sleep 0.5; done</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>service nginx running...
+service nginx running...
+service nginx running...
+^C</code></pre>
+<p>When you hit <code>Ctrl+S</code>, the output immediately stops printing. Pressing <code>Ctrl+Q</code> resumes the text flow instantly, dumping any buffered lines to the screen before <code>Ctrl+C</code> terminates the command.</p>
+<h3>Step 2: Inspect the current terminal flow control setting</h3>
+<p>Linux terminal behavior is managed by the kernel's terminal driver, which you inspect and configure using the <code>stty</code> utility. Check whether software flow control is active by querying all settings and filtering for the input control flag named <code>ixon</code>.</p>
+<pre data-lang="bash"><code>stty -a | tr ';' '\n' | grep ixon</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code> ixon</code></pre>
+<p>If the output prints <code>ixon</code> without a preceding hyphen, software flow control is enabled on your current terminal line. If it shows <code>-ixon</code>, flow control is disabled.</p>
+<h3>Step 3: Disable terminal flow control for the current session</h3>
+<p>Turn off flow control by using <code>stty</code> with a minus sign before the <code>ixon</code> flag so the terminal no longer treats <code>Ctrl+S</code> as a pause signal. Run the command directly in your shell session, then verify the setting changed.</p>
+<pre data-lang="bash"><code>stty -ixon
+stty -a | tr ';' '\n' | grep ixon</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code> -ixon</code></pre>
+<p>The leading minus sign confirms that <code>ixon</code> is disabled. If you run your loop again and hit <code>Ctrl+S</code>, the terminal ignores the keystroke and continues printing without interruption.</p>
+<h3>Step 4: Make the change permanent across all new shells</h3>
+<p>Session changes made with <code>stty</code> reset as soon as you close the terminal window or disconnect from SSH. To ensure the fix persists, append the command to your shell startup file, typically <code>~/.bashrc</code> for user <code>deploy</code>.</p>
+<pre data-lang="bash"><code>echo 'stty -ixon' &gt;&gt; ~/.bashrc
+tail -n 1 ~/.bashrc</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>stty -ixon</code></pre>
+<p>Every time you open a new terminal window or log in over SSH, <code>~/.bashrc</code> executes and automatically turns off flow control.</p>
+<h3>Step 5: Test the configuration in a fresh shell</h3>
+<p>Launch a new shell instance to ensure the startup file reads the instruction without throwing errors. Check the flag status inside the new subshell to confirm the configuration works automatically.</p>
+<pre data-lang="bash"><code>bash -c "stty -a | tr ';' '\n' | grep ixon"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code> -ixon</code></pre>
+<p>The new subshell inherited the <code>-ixon</code> state from the configuration file, meaning your terminal will no longer freeze when you accidentally type <code>Ctrl+S</code>.</p>
+<h3>Why this matters</h3>
+<p>In legacy computing, terminals communicated with mainframes and teletype printers over slow serial cables. If a printer could not process incoming data fast enough, it sent an <strong>XOFF</strong> signal (ASCII character 19, mapped to <code>Ctrl+S</code>) to tell the transmitter to stop sending. Once caught up, it sent an <strong>XON</strong> signal (ASCII character 17, mapped to <code>Ctrl+Q</code>) to resume transmission.</p>
+<p>Modern terminals still emulate this behavior by default inside the kernel's <strong>line discipline</strong> layer. When you press <code>Ctrl+S</code>, the process does not crash, stop, or hang. The operating system simply stops pushing standard output to your display, buffering it in memory instead. Because most modern text editors and interactive CLI tools use shortcuts like <code>Ctrl+S</code> for saving files or searching history, keeping legacy software flow control enabled causes confusion and disrupts workflow.</p>
+<h3>Common mistakes</h3>
+<ul><li>Typing <code>Ctrl+C</code> into a frozen terminal: The terminal appears dead because output is paused, but <code>Ctrl+C</code> sends <code>SIGINT</code> to the running program, terminating your task before you realize it was merely paused. Fix: always press <code>Ctrl+Q</code> first to check if the session is simply paused by software flow control.</li><li>Running <code>stty -ixon</code> inside a script: The script runs in a separate non-interactive subshell and fails to modify the parent shell you are typing in. Fix: run <code>stty -ixon</code> directly in your active shell or append it to <code>~/.bashrc</code>.</li><li>Appending the command multiple times: Running the configuration command repeatedly clutters your shell configuration file. Fix: inspect <code>~/.bashrc</code> using <code>grep 'stty -ixon' ~/.bashrc</code> to ensure the line exists only once.</li><li>Window focus lost: Pressing <code>Ctrl+Q</code> does nothing because your cursor is focused on another application or browser window. Fix: click inside the frozen terminal window to focus it before sending <code>Ctrl+Q</code>.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Press <code>Ctrl+Q</code> to resume screen output whenever <code>Ctrl+S</code> freezes your terminal.</li><li>Check your current flow control settings using <code>stty -a | grep ixon</code>.</li><li>Disable flow control for your current session with <code>stty -ixon</code>.</li><li>Append <code>stty -ixon</code> to <code>~/.bashrc</code> to disable the freeze behavior permanently.</li><li>Launch a new shell to verify that the <code>-ixon</code> flag persists across sessions.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@everything.linux</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/everything.linux/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
