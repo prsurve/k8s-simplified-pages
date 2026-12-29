@@ -1,0 +1,290 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I spent a week blaming DNS for random 502 errors. The real fix was one number in a config file. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">war_story</div>
+    <h1>I spent a week blaming DNS for random 502 errors. The real fix was one number in a config file.</h1>
+    <div class="caption">I spent a week blaming DNS for random 502 errors. The real fix was one number in a config file.
+
+If you are asking how to fix 502 Bad Gateway errors, the cause is often a keep-alive timeout mismatch. Your load balancer and your app server each close idle connections on their own timer. When the app's timer fires first, a request lands on a dead connection and the user sees a 502.
+
+The rule: your app keep-alive must be longer than the load balancer idle timeout. Check both values before you blame the network.
+
+Which one are you running, nginx or Gunicorn? Tell me in the comments.
+
+—
+@networks.simplified · Networking explained, one packet at a time.
+
+"Your app works fine, then every few minutes a user gets a 502 Bad Gateway. They refresh, it works, and nothing in your code changed. If that sounds familiar, you are in the right place. Today we fix one very specific bug that wastes days of debugging. By the end, you will know why it happens, how to check two numbers, and how to fix it in under ten minutes. I learned this the hard way during a week of incidents where I blamed DNS, the firewall, and even the cloud provider. The culprit was a timer nobody on my team had ever looked at. It was sitting in one config file the whole time. Here is the plan: understand idle connections, see the race, check the app timeout, check the load balancer timeout, then fix the order. Grab a terminal, because we will run real commands. Let us start with what a 502 actually means. A load balancer sits in front of your app. It takes the user's request and forwards it to your app server, like a receptionist passing along a note. Watch what happens to a connection that both sides think is still open. The load balancer sends its next request down a pipe the app has already closed. Opening a fresh connection costs time, so the load balancer keeps some connections open and reuses them. This shared set of open connections is called a pool. Your app server does the same from the other side. After sending a response, it holds the connection open, waiting for the next request. Holding a connection open is called keep-alive. HTTP calls it persistent connections, and it saves a full handshake on every request. An open connection uses memory and a socket, so servers do not keep it forever. After a set idle time, they close it. That set idle time is the timeout. Your load balancer has one, your app server has one, and they are often set by different teams. If the two timers are close in value, one of them will fire at the same moment a request tries to use the connection. Here is the catch. Closing a connection is not instant. It takes a small exchange of packets called FIN, and data can still be flying in both directions. So if the app sends its close packet just as the load balancer sends a request, the two packets cross in the middle. The app receives a request on a connection it has already closed. It has no way to answer normally, so it sends back a reset. A reset tells the load balancer the connection is dead. The load balancer often cannot retry safely, so the user gets a 502. That is why the errors look random. The collision window is tiny, maybe a second, and it only opens when the two timers line up. Traffic is steady, so connections idle out at fairly predictable moments. Every so often, one of them lands on the bad second. Let us make this concrete with a timeline. There is one connection, two timers, and one question: which timer fires first? If the app's timer fires first, it closes the door. The load balancer walks in with a request and gets a 502 for its trouble. Here is the race. Say the load balancer's idle timer is sixty seconds and the app's is five. The app quits first every time the connection sits idle. The rule that prevents this is simple. The app's keep-alive timeout must be longer than the load balancer's idle timeout. Then the load balancer always gives up on a connection before the app does. The app never closes a socket the load balancer still wants. Notice the word idle. This timer counts time with no traffic, not total connection age. A busy connection never hits it. Many incidents start with a default value. Some app servers ship with only a few seconds of keep-alive, far below typical load balancer settings. Gunicorn defaults to two seconds of keep-alive. Uvicorn defaults to five seconds. Node's built-in HTTP server also defaults to five. Those numbers are fine for direct traffic. Behind a load balancer that keeps connections warm, they can lose the race every time. So now we have the rule. Next, we check the real numbers on a real machine, starting with the app side. First, find out what your app server is actually using, not what you assume. A config file can say one thing while a command line flag overrides it. Start by listing established TCP connections on your app port. This shows whether connections are piling up and sitting idle. Each line is one open connection. The idle time is not shown here, so we need the app's own keep-alive setting next. If nginx sits in front of your app, its upstream keep-alive settings matter too. Let us search the config for every keep-alive line. Now check the app server process itself. For Gunicorn, the flag is keep-alive, and the value is given in seconds. If the flag does not appear, the default applies. You can confirm the default right from the help text of the tool. Write the app's keep-alive number down. Let us say it is five seconds. That is the number we need to beat. Next we need the load balancer's idle timeout. In AWS, this is a setting on the Application Load Balancer, and you can read it from the command line. In that output, look for a key named idle timeout dot timeout seconds. The value is usually sixty unless someone changed it. Now picture the failure in motion. The app's close packet and the load balancer's request cross in the middle. The app answers with a reset, and the user sees a 502. If you want proof, check the error log. Nginx writes a specific message when an upstream server closes the connection early. If that line appears, the app closed a connection the proxy still considered alive. That is the mismatch, in plain words. To watch it live, capture only the close and reset packets on the app port. You do not need to read the whole stream. Leave the capture running while you refresh the page several times. When a 502 shows up, look for a reset packet just before it. Then confirm connection reuse with curl. Verbose output shows whether the second request rides the same connection as the first. So far we have two numbers. The app keep-alive is five seconds and the load balancer idle timeout is sixty seconds. Five is smaller, so the app loses. The fix is to make the app's timer longer than the load balancer's. A safe margin is anything above sixty seconds, plus some buffer. For Gunicorn, change the flag so keep-alive reads seventy-five. Then restart the workers and confirm the new value is actually running. For nginx, set the upstream keepalive timeout the same way, above the proxy's idle timer. Then reload gracefully so live traffic is not dropped. Always test a config before you reload it. One typo could take the whole site down, and that is a war story of its own. Check the rule once more. Your app keep-alive must outlast the load balancer's idle timeout, with a comfortable buffer. Now watch the fixed version. The load balancer's timer fires first and closes its side cleanly. The app is still waiting, so no request lands on a dead door. The timers are ordered now. The load balancer always retires an idle connection before the app does, so the collision cannot happen. One more safety net: enable retries for idempotent requests, like GET, so a rare reset does not reach the user as an error. Now verify it. Run the error count again and keep the packet capture going for at least ten minutes of normal traffic. Check both numbers again in production, not only in staging. Staging often has different values, and that is how this bug quietly returns. Quick recap. A load balancer and an app each hold idle connections on separate timers. If the app's timer fires first, the packets collide. The fix is one rule. App keep-alive above load balancer idle timeout. Check both values with commands before you blame the network. Comment 'TIMEOUT' and I will send you the command cheat sheet. Follow Networks Simplified for networking explained in plain English."</div>
+    <section class="reply"><h2>TIMEOUT</h2><div class="guide"><p>By the end of this guide, you will be able to diagnose and fix intermittent HTTP 502 Bad Gateway errors caused by TCP keep-alive mismatches between your load balancer and backend application. You will learn how to verify connection states using Linux networking utilities, inspect timeouts across your stack, and align them so packets never collide. This single configuration fix will save you hours of chasing ghost issues in DNS or firewalls.</p>
+<h3>Why this matters</h3>
+<p>A reverse proxy or cloud load balancer maintains a pool of persistent connections to your backend app servers to avoid paying the cost of a full TCP handshake on every incoming request. Both the load balancer and your app server run independent timers to shut down idle connections. If your backend app closes an idle TCP connection just as the load balancer dispatches a fresh request into it, the packets cross in flight. The app kernel receives data on an already-closed socket, responds with a TCP <strong>RST</strong> (reset), and the load balancer sends the user an HTTP 502 Bad Gateway.</p>
+<h3>Step 1: Inspect established backend connections</h3>
+<p>Check the state of TCP connections on your app server host to confirm whether reverse proxy connections are sitting idle and open. We use <code>ss</code> on the backend host <code>web-1</code> to inspect active sockets on application port 8000.</p>
+<p>Run the following command on <code>web-1</code>:</p>
+<pre data-lang="bash"><code>ss -tan state established '( sport = :8000 )'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Recv-Q Send-Q Local Address:Port  Peer Address:Port
+0      0      10.0.0.12:8000      10.0.0.2:48392   
+0      0      10.0.0.12:8000      10.0.0.2:48410   </code></pre>
+<h3>Step 2: Check your application keep-alive setting</h3>
+<p>Determine how long your backend server keeps an idle TCP socket open before closing it. Many application servers default to very low timeouts, such as Gunicorn defaulting to 2 seconds or Uvicorn defaulting to 5 seconds.</p>
+<p>Inspect the running process arguments for Gunicorn on host <code>web-1</code>:</p>
+<pre data-lang="bash"><code>ps aux | grep [g]unicorn</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>appuser  14201  0.0  1.2  89420 24100 ?  S  10:00  0:01 /usr/bin/python3 /usr/local/bin/gunicorn --bind 0.0.0.0:8000 --keep-alive 5 app:wsgi_app</code></pre>
+<h3>Step 3: Inspect the upstream load balancer idle timeout</h3>
+<p>Check the idle timeout configured on the load balancer sitting in front of your application. In this example, we query an AWS Application Load Balancer using the AWS CLI to retrieve its configured idle timeout in seconds.</p>
+<p>Run this command using the load balancer ARN:</p>
+<pre data-lang="bash"><code>aws elbv2 describe-load-balancer-attributes --load-balancer-arn arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/prod-alb/50dc6c495c0c9188 --query "Attributes[?Key=='idle_timeout.timeout_seconds'].Value" --output text</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>60</code></pre>
+<h3>Step 4: Capture connection reset packets during live traffic</h3>
+<p>Capture TCP packets on the app server interface to see whether the backend is sending an <strong>RST</strong> flag back to the load balancer at <code>10.0.0.2</code>. Filtering specifically for <code>RST</code> packets will catch the exact moment a request collides with a closed socket.</p>
+<p>Run <code>tcpdump</code> on the private network interface <code>eth0</code>:</p>
+<pre data-lang="bash"><code>sudo tcpdump -nn -i eth0 'tcp[tcpflags] &amp; (tcp-rst) != 0 and host 10.0.0.2 and port 8000'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>IP 10.0.0.12.8000 &gt; 10.0.0.2.48392: Flags [R.], seq 0, ack 148209, win 0, length 0</code></pre>
+<h3>Step 5: Adjust app server timeout and verify connection reuse</h3>
+<p>Ensure your application keep-alive timeout is strictly higher than your load balancer's idle timeout by updating your service definition. We will raise the backend timeout to 75 seconds so the load balancer always terminates idle connections before the app does.</p>
+<p>Update the Gunicorn command line inside <code>/etc/systemd/system/web-app.service</code>:</p>
+<pre data-lang="bash"><code>sudo sed -i 's/--keep-alive 5/--keep-alive 75/' /etc/systemd/system/web-app.service
+sudo systemctl daemon-reload
+sudo systemctl restart web-app
+curl -Iv -s http://127.0.0.1:8000/health http://127.0.0.1:8000/health 2&gt;&amp;1 | grep -E "(Connected to|Re-using existing connection)"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>* Connected to 127.0.0.1 (127.0.0.1) port 8000 (#0)
+* Re-using existing connection #0 with host 127.0.0.1</code></pre>
+<h3>Common mistakes</h3>
+<ul><li><strong>Setting backend and proxy timeouts to the same value:</strong> If both sides use 60 seconds, clock drift and network delay will still cause socket closures to cross paths in flight; always provide a 10 to 15 second buffer where the backend timer is longer.</li><li><strong>Overlooking internal reverse proxies like Nginx:</strong> If an Nginx proxy sits between the load balancer and Gunicorn, Nginx also has a <code>keepalive_timeout</code> directive; verify that every hop closer to the client has a shorter idle timer than the hop behind it.</li><li><strong>Relying on staging environment parity:</strong> Staging environments often have minimal or synthetic traffic where idle race conditions rarely occur; check the raw CLI configurations in production directly.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>List established connections on the backend port to confirm the presence of persistent proxy connection pools.</li><li>Check the app server keep-alive setting to see how quickly it drops idle connections.</li><li>Check the load balancer idle timeout value using your platform CLI or configuration file.</li><li>Use <code>tcpdump</code> to observe TCP reset packets transmitted between the proxy and your application.</li><li>Set the application keep-alive timer higher than the load balancer idle timeout and reload the service.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
