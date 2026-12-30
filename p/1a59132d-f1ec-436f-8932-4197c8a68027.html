@@ -1,0 +1,322 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>My training job sat Pending for six hours while holding three GPUs hostage. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">concept</div>
+    <h1>My training job sat Pending for six hours while holding three GPUs hostage.</h1>
+    <div class="caption">I once watched three GPUs sit idle for six hours, held by a job that could never start.
+
+That is the problem Kubernetes workload-aware scheduling solves. The default scheduler places pods one by one, so a job that needs eight pods can end up with three running and five pending, burning money for nothing. With Kubernetes 1.37 the scheduler keeps moving toward treating a group of pods as one workload.
+
+Takeaway: if your pods only work as a team, they need to be scheduled as a team.
+
+Save this for your next batch job or training run. Comment 'GANG' and I will send you the checklist. Have you ever had pods stuck Pending while others were running?
+
+—
+@k8s.simplified · Kubernetes, minus the confusion.
+
+"My training job sat there for six hours. Three pods running, five pending, and nothing moving. Why? Here is the thing nobody told me. By default, the Kubernetes scheduler places pods one at a time. It has no idea they belong together. Look at this job. Eight workers, and the cluster only had room for three of them. And here is the twist. Those three running pods are useless alone. They sit on expensive GPUs, waiting for five friends who cannot get a seat. Workload-aware scheduling fixes this. Kubernetes treats the whole group as one unit. If all eight fit, they start together. If not, none of them grab a node, and the GPUs stay free for someone else. This is what the Kubernetes one point three seven release keeps pushing forward. The scheduler learns about the workload, not just single pods. What can you do today? Check your cluster version, read the release notes for scheduling changes, and find which of your jobs need all their pods at once. The rule: if pods only work as a team, schedule them as a team. Comment gang for my checklist. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>GANG</h2><div class="guide"><p>By the end of this guide, you will understand how the default Kubernetes scheduler causes resource deadlocks for distributed workloads and how to identify jobs at risk. You will reproduce a partial-scheduling lockup in your own cluster and inspect the scheduler events that cause it. Finally, you will learn the exact workload-aware concepts needed to ensure team-based pods schedule together or not at all.</p>
+<h3>Why this matters</h3>
+<p>The default <code>kube-scheduler</code> makes decisions <strong>pod-by-pod</strong>. It checks if node resources satisfy Pod A, binds it, and then moves to Pod B without knowing that both pods belong to an all-or-nothing distributed training job.</p>
+<p>When cluster resources are tight, this leads to gang-scheduling deadlocks. Three worker pods claim available GPUs or CPUs, while the remaining five workers stay <code>Pending</code>. Because distributed frameworks like PyTorch, MPI, or TensorFlow require all workers to initialize communication before proceeding, the first three pods sit completely idle. They hold expensive hardware hostage, block other teams from using those nodes, and will never complete until killed.</p>
+<h3>Step 1: Create a test namespace with tight resource limits</h3>
+<p>To see partial scheduling happen without needing an expensive GPU cluster, simulate resource constraints using a <code>ResourceQuota</code> inside a dedicated namespace. This restricts the namespace to 2 CPU cores, which allows room for only two 1-core worker pods.</p>
+<p>Create the namespace <code>demo</code> and apply a hard compute limit:</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl create quota demo-quota --namespace=demo --hard=cpu=2,pods=10</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created
+resourcequota/demo-quota created</code></pre>
+<h3>Step 2: Deploy an all-or-nothing distributed job</h3>
+<p>Submit a standard Kubernetes <code>Job</code> that requires 4 parallel workers, each requesting 1 whole CPU core. Because the namespace quota is capped at 2 CPUs, the cluster cannot run the entire workload at once.</p>
+<p>Save this manifest as <code>training-job.yaml</code> and apply it:</p>
+<pre data-lang="yaml"><code>apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ml-training
+  namespace: demo
+spec:
+  completions: 4
+  parallelism: 4
+  template:
+    metadata:
+      labels:
+        app: ml-worker
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: worker
+        image: nginx:1.27
+        resources:
+          requests:
+            cpu: "1"
+            memory: "128Mi"</code></pre>
+<p>Apply the manifest using <code>kubectl</code>:</p>
+<pre data-lang="bash"><code>kubectl apply -f training-job.yaml</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>job.batch/ml-training created</code></pre>
+<h3>Step 3: Observe the partial scheduling deadlock</h3>
+<p>Check the pod status to see how <code>kube-scheduler</code> handled the four pods. You will see that the scheduler placed two pods into <code>Running</code> state and left the other two in <code>Pending</code> state.</p>
+<p>List the pods in the <code>demo</code> namespace:</p>
+<pre data-lang="bash"><code>kubectl get pods -n demo -l app=ml-worker</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME                READY   STATUS    RESTARTS   AGE
+ml-training-4k8xj   1/1     Running   0          12s
+ml-training-8b2z1   0/1     Pending   0          12s
+ml-training-c7vlm   1/1     Running   0          12s
+ml-training-w9q4p   0/1     Pending   0          12s</code></pre>
+<p>In a real ML training run, pods <code>ml-training-4k8xj</code> and <code>ml-training-c7vlm</code> consume CPU/GPU cycles waiting on synchronization barriers with the two pending pods. Because the pending pods cannot exceed the quota, the job stalls indefinitely until an engineer manually intervenes or an active deadline expires.</p>
+<h3>Step 4: Inspect the scheduler failure events</h3>
+<p>Verify why the remaining pods were rejected by checking the pod events. The scheduler evaluates pods in isolation, resulting in failures once individual resource boundaries are crossed.</p>
+<p>Describe one of the pending pods:</p>
+<pre data-lang="bash"><code>kubectl describe pod -n demo ml-training-8b2z1</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Name:           ml-training-8b2z1
+Namespace:      demo
+Status:         Pending
+Events:
+  Type     Reason            Age   From               Message
+  ----     ------            ----  ----               -------
+  Warning  FailedScheduling  35s   default-scheduler  0/1 nodes available: 1 Insufficient cpu. preemption: 0/1 nodes available: 1 No preemption victims found for incoming pod.</code></pre>
+<h3>Step 5: Clean up the deadlocked workload</h3>
+<p>Delete the stalled job and the namespace so the held resources are released immediately.</p>
+<p>Run the deletion command:</p>
+<pre data-lang="bash"><code>kubectl delete namespace demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace "demo" deleted</code></pre>
+<h3>Common mistakes</h3>
+<ul><li>Treating distributed frameworks like standard microservices: Assuming a training job scales horizontally like a web server causes silent pipeline freezes. Web replicas run independently; batch workers require synchronized gang scheduling.</li><li>Not configuring <code>activeDeadlineSeconds</code>: Omitting a job-level timeout allows deadlocked pods to sit in <code>Running</code> state indefinitely, running up cloud bills. Always define <code>activeDeadlineSeconds</code> on batch jobs as a fallback.</li><li>Relying on default priority classes without preemption rules: Setting higher priority on one worker pod allows it to preempt others, but if the scheduler places workers piecemeal, it can preempt pods from the same job.</li><li>Missing Coscheduling or Workload plugins: Trying to solve gang scheduling using native labels alone does not change scheduler behavior. Workload-aware scheduling requires scheduler plugins (such as Coscheduling or external schedulers like Kueue and Volcano) that enforce group-level scheduling queues.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Standard Kubernetes schedulers evaluate and bind one pod at a time without knowing job relationships.</li><li>Tight cluster limits cause jobs requiring multiple pods to partially schedule and hang indefinitely.</li><li>Partial scheduling locks up allocated nodes and hardware while remaining workers stay <code>Pending</code>.</li><li>Scheduler events confirm single-pod placement failures due to depleted compute resources.</li><li>Workload-aware scheduling fixes this by requiring all pods in a group to fit before binding any of them.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
