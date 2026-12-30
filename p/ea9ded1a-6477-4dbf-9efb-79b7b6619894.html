@@ -1,0 +1,345 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>I deleted one PVC to 'clean up' and my production database disappeared with it. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">war_story</div>
+    <h1>I deleted one PVC to 'clean up' and my production database disappeared with it.</h1>
+    <div class="caption">I deleted one PVC to 'clean up' and my production database went with it.
+
+If you delete a Kubernetes PersistentVolumeClaim while the PV reclaim policy is Delete, the volume and the disk behind it get deleted too. Dynamic storage classes often default to exactly that. No warning, no undo.
+
+Takeaway: run kubectl get pv, check the RECLAIM POLICY column, and patch it to Retain before you delete anything that matters.
+
+Save this for your next cleanup day. Comment 'RETAIN' and I'll send you the checklist. What's the worst thing you've deleted in prod?
+
+—
+@k8s.simplified · Kubernetes, without the jargon
+
+"I deleted one persistent volume claim to clean up. My production database disappeared with it. It looked abandoned. No pod was using it right then. So I ran delete and felt very productive for about four seconds. The claim is just a ticket. The persistent volume is the real disk. And a setting called reclaim policy decides what happens to that disk when the ticket is torn up. Mine said Delete, and most dynamic storage classes default to it. Kubernetes saw the claim vanish, deleted the volume, and the cloud disk went with it. The last backup was nine days old. Now I check first. Run kubectl get pv and read the reclaim policy column. Delete means your data dies with the claim. If the data matters, patch the volume to Retain before you touch the claim. Now deleting the claim leaves the disk and your data alone. The rule: check the policy, patch to Retain, then delete. Comment RETAIN and I'll send you the checklist. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>RETAIN</h2><div class="guide"><p>By the end of this guide you will be able to check what happens to your data when a PersistentVolumeClaim is deleted, switch important volumes to a safe setting, and prove it with a test before you clean up anything real. This matters because the default behavior on most dynamic storage classes is to destroy the disk the moment the claim is gone, with no warning and no undo.</p>
+<h3>Why this matters</h3>
+<p>A <strong>PersistentVolumeClaim</strong> (PVC) is a ticket. The <strong>PersistentVolume</strong> (PV) is the real storage behind it, usually a cloud disk. The PV has a <strong>reclaim policy</strong> that decides what happens to the disk when the ticket is deleted.</p>
+<p>With <code>Delete</code>, Kubernetes removes the PV and the underlying disk. With <code>Retain</code>, the PV and the disk stay, and your data survives. Most dynamic storage classes default to <code>Delete</code>, so an "abandoned-looking" claim can be a live database. We will build a safe test setup in namespace <code>demo</code> so you can see this without risking anything.</p>
+<h3>Step 1: Create a test claim and a pod that uses it</h3>
+<p>First, create the namespace and a claim with a pod that writes data to it. This gives us something we can safely destroy. Your cluster needs a default StorageClass that provisions volumes dynamically.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl apply -n demo -f - &lt;&lt;'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+  - name: web
+    image: nginx:1.27
+    volumeMounts:
+    - name: data
+      mountPath: /usr/share/nginx/html
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: db-data
+EOF</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>namespace/demo created
+persistentvolumeclaim/db-data created
+pod/web created</code></pre>
+<p>Now write a file so we have data to lose:</p>
+<pre data-lang="bash"><code>kubectl wait -n demo --for=condition=Ready pod/web --timeout=90s
+kubectl exec -n demo web -- sh -c 'echo "orders table" &gt; /usr/share/nginx/html/important.txt'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>pod/web condition met</code></pre>
+<p>If your StorageClass uses <code>WaitForFirstConsumer</code>, the claim stays Pending until the pod exists. That is normal here.</p>
+<h3>Step 2: Check the reclaim policy</h3>
+<p>This is the habit that would have saved my database. Find the PV bound to your claim and read its reclaim policy. The claim does not show it, only the PV does.</p>
+<pre data-lang="bash"><code>kubectl get pvc -n demo
+kubectl get pv</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>NAME      STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   AGE
+db-data   Bound    pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90   1Gi        RWO            standard       40s
+
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM            STORAGECLASS   AGE
+pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90   1Gi        RWO            Delete           Bound    demo/db-data     standard       38s</code></pre>
+<p>Read the <code>RECLAIM POLICY</code> column. <code>Delete</code> means the data dies with the claim. The pod being gone does not matter, because the policy reacts to the claim, not the pod. Your PV name and StorageClass will differ.</p>
+<h3>Step 3: Patch the volume to Retain</h3>
+<p>Change the policy on the PV before touching the claim. This is safe to do on a live volume and does not interrupt the pod. Replace the PV name with the one from your own <code>kubectl get pv</code> output.</p>
+<pre data-lang="bash"><code>kubectl patch pv pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90 \
+  -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>persistentvolume/pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90 patched</code></pre>
+<p>The long name is the value in the <code>VOLUME</code> column of <code>kubectl get pvc</code>. Confirm the change:</p>
+<pre data-lang="bash"><code>kubectl get pv pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM          STORAGECLASS   AGE
+pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90   1Gi        RWO            Retain           Bound    demo/db-data   standard       3m</code></pre>
+<h3>Step 4: Delete the claim and verify the disk survived</h3>
+<p>Now do the cleanup. Delete the pod first, then the claim. A claim in use is protected and its deletion will hang until the pod is gone.</p>
+<pre data-lang="bash"><code>kubectl delete pod web -n demo
+kubectl delete pvc db-data -n demo
+kubectl get pv</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>pod "web" deleted
+persistentvolumeclaim "db-data" deleted
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM          STORAGECLASS   AGE
+pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90   1Gi        RWO            Retain           Released   demo/db-data   standard       5m</code></pre>
+<p>The PV is still there with status <code>Released</code>. The disk and your data are intact. Had the policy been <code>Delete</code>, this PV would be gone.</p>
+<h3>Step 5: Recover the data and clean up on purpose</h3>
+<p>A <code>Released</code> volume will not bind to a new claim on its own, because it still references the old one. To reuse it, clear that reference. Then a new claim can bind to it by name.</p>
+<pre data-lang="bash"><code>kubectl patch pv pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90 \
+  -p '{"spec":{"claimRef":null}}'
+kubectl get pv</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>persistentvolume/pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90 patched
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS      CLAIM   STORAGECLASS   AGE
+pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90   1Gi        RWO            Retain           Available           standard       6m</code></pre>
+<p>The volume is now <code>Available</code>. To bind a new claim to it, set <code>volumeName</code> in that claim to the PV name. When you truly no longer need the data, delete the PV, then remove the disk in your cloud console, since <code>Retain</code> means Kubernetes will not do it for you.</p>
+<pre data-lang="bash"><code>kubectl delete pv pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90
+kubectl delete namespace demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang=""><code>persistentvolume "pvc-3f1c9a52-7d0e-4b8a-9c11-5a2e6b7d8f90" deleted
+namespace "demo" deleted</code></pre>
+<h3>Common mistakes</h3>
+<ul><li><strong>Judging a claim by whether a pod uses it.</strong> Symptom: the claim looks idle, so you delete it and the data is gone. Fix: check <code>kubectl get pv</code> and the <code>RECLAIM POLICY</code> column, and ask the owning team first.</li><li><strong>Patching the PVC instead of the PV.</strong> Symptom: <code>kubectl patch pvc</code> rejects or ignores the reclaim field. Fix: the setting lives on the PV, so patch <code>persistentVolumeReclaimPolicy</code> there.</li><li><strong>Patching after deleting the claim.</strong> Symptom: the PV is already gone, or is being deleted. Fix: always patch first and verify <code>Retain</code> before running any delete.</li><li><strong>Forgetting that Retain leaves a bill.</strong> Symptom: orphaned <code>Released</code> volumes and cloud disks pile up. Fix: review <code>Released</code> PVs regularly and delete the PV and the cloud disk when the data is truly dead.</li><li><strong>Treating Retain as a backup.</strong> Symptom: the disk is corrupted or the whole zone is lost, and there is nothing to restore. Fix: keep real backups or snapshots. Mine was nine days old, and that hurt.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Create a test claim and pod in namespace <code>demo</code> with data you can afford to lose.</li><li>Run <code>kubectl get pv</code> and read the <code>RECLAIM POLICY</code> column.</li><li>Patch the PV to <code>Retain</code> with <code>kubectl patch pv</code>.</li><li>Delete the pod and claim, then confirm the PV shows <code>Released</code>.</li><li>Clear <code>claimRef</code> to reuse the volume, or delete the PV and cloud disk on purpose.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
