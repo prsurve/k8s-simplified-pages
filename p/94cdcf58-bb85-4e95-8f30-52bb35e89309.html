@@ -1,0 +1,248 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Your site worked yesterday, and today the browser says the certificate is not yet valid, even though it was issued this morning. The certificate is almost never the problem. The server's clock usually is. — networks.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0C0D10;
+    color: #E8EAED;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7D8590;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #2ED47A;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #2ED47A;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #8CE7B6;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #232831;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8CE7B6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E8EAED;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #2ED47A;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #8CE7B6; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #14161B;
+    color: #8CE7B6;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #14161B;
+    border: 1px solid #232831;
+    border-left: 3px solid #2ED47A;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E8EAED;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #7D8590;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #7D8590;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #8CE7B6;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #14161B;
+    border: 1px solid #232831;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E8EAED;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #232831;
+    color: #8CE7B6;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>networks.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Your site worked yesterday, and today the browser says the certificate is not yet valid, even though it was issued this morning. The certificate is almost never the problem. The server's clock usually is.</h1>
+    <div class="caption">Certificate not yet valid, but the cert was issued this morning? Check the server clock first.
+
+Most of the time the certificate is innocent. The machine checking it thinks it is earlier than the start date, and that is a clock problem. Run timedatectl and look at one line: System clock synchronized.
+
+If it says no, fix time sync before you touch the cert, the chain, or the load balancer.
+
+What broke your HTTPS last time, the cert or the clock? Tell me below.
+
+—
+@networks.simplified · networking explained, one packet at a time
+
+"Your site worked yesterday. Today the browser says the certificate is not yet valid, and the certificate was issued this morning. So what is going on? This is the error that sends people into a two hour rabbit hole. Renewing the certificate, changing the load balancer, blaming the ISP. Usually none of that is the problem. In most cases the real culprit is a clock that is wrong. Today we will check it in under a minute, using a tool already installed on your Linux server. I learned this the hard way during a deploy where every new certificate looked broken. The fix took four seconds. The hunt took most of a Friday. By the end you will know what the error really means, how to read the time status on your server, and how to fix time sync before you touch the certificate. A TLS certificate is a signed ID card for a website. It says who the site is, who signed it, and a window of time when it is allowed to be used. That window has two dates. The not before date is the day it starts being valid. The not after date is the day it expires. Think of a hotel key card that only works from check in day to check out day. Before check in, the front desk refuses it, even though the card is real. Browsers and tools check that today's date falls inside that window. Earlier than the start date gives you not yet valid. Later than the end date gives you expired. Notice the key word here. Today means the clock of the machine doing the checking. Not your phone, not the website, the clock on the box doing the check. So when a server's clock is set to the past, a brand new certificate looks like it comes from the future. That is the whole mystery in one sentence. The same applies to any machine that verifies the certificate. Your laptop, a container, a CI runner, or one service calling another service. So the server you are debugging may not hold the certificate problem at all. It may hold the clock problem, and that is the place to look first. Picture a timeline. The certificate window is a bar that starts on issue day. If your clock still reads a day before that, the bar sits in the future, and every check fails. Now the hands on part. On the server, run the time status command with no options. It prints a short block, and it is the fastest health check for time on a systemd Linux box. The top lines show local time, universal time, the time zone, and whether the system clock is synchronized. Universal time is the one that matters for certificates. Compare the universal time with a trusted clock. If the date or hour is off by minutes or days, you have found the problem already. Next, the line you came for. System clock synchronized. If it says yes, the clock is tracking a time source. If it says no, the clock is running on its own guess. No means nothing is correcting the clock. Hardware clocks drift. Without a correction, a server can slip minutes in a few weeks, and nobody gets an alert. Right under it you will see the NTP service line. Active means a time daemon is running. Inactive means nobody is steering the clock, which is a common default on minimal images. NTP stands for Network Time Protocol. Your server asks a time server what time it is over UDP port 123, measures the delay, and then adjusts its own clock. To see which daemon is in charge, ask systemd directly. This shows the active time source, the server it talks to, and the last offset it measured. If that command says it does not know the service, the host may run chrony instead of systemd timesyncd. Both are fine. You just query them differently. On a chrony host, the equivalent check is the tracking command. Look for the system time offset. Fractions of a second are healthy. Tens of seconds mean trouble. Do not hunt for a magic number. Any offset above one second is already worth fixing, because certificate checks and token checks are strict about the boundary. Here is the sync conversation in motion. Your server sends a request stamped with its own time. The time server replies with the real time. Your server works out the offset, then nudges its clock. Quick check of the whole picture. If the clock is right but the certificate is still rejected, the problem lives elsewhere. If the clock is wrong, you found the cause, and the certificate is innocent. Clocks drift for boring reasons. Cheap crystals run a little fast or slow as temperature changes. Virtual machines pause, snapshot, and resume, and their clocks can jump. A container cannot fix its own clock. It borrows the clock of the host kernel, so a wrong host clock shows up in every container running on that machine. A laptop that sleeps all weekend wakes up with the wrong time until it syncs. A server behind a firewall that blocks UDP port 123 never syncs at all, and nobody notices. That last one is the classic. A new security group or firewall rule makes the time source unreachable. Nothing alarms, until a certificate check finally does. A clock can be fine for months, then fail the first time a job needs a fresh certificate. That is why this bug always shows up at the worst possible moment. So you need three habits. Check the status, fix the sync, and alert on clock offset the same way you alert on disk space. Before changing anything, save the current state. Keep the output so you can compare later, and so the postmortem has a before picture. Turn network time on. This tells systemd to manage synchronization through its built in client. It needs administrator rights, because it changes system state. Restart the time client, so it reconnects to its sources right away instead of waiting for the next poll cycle. Check the service itself. If it reports failed, or cannot resolve its server name, the problem is DNS or a firewall, not the certificate. If the server uses chrony and the clock is minutes off, a gentle correction can take far too long. A step forces the clock to jump right now. Be careful with a step on a busy production host. Jumping the clock can confuse running jobs, logs, and anything measuring elapsed time. Plan it, or do it in a window. Watch the flag flip. Before sync, the synchronized field reads no. The client measures the offset, applies a correction, and the field turns yes once it trusts the clock. Run the status command again. You want three things: system clock synchronized yes, NTP service active, and a universal time that matches your reference clock within a second. Now test the certificate from the outside. If you have the certificate file on the server, read its dates directly. No network needed. The output shows two lines, not before and not after. Compare them with the universal date you just confirmed. Today should sit between them. No file? Ask the live site. This command connects to the server and prints the dates of the certificate it presents right now. Swap in your own domain name. The servername part matters on shared hosts, because one address can serve many certificates, and each one has its own window. Now reproduce the failure. Run curl in verbose mode against your URL, and watch the TLS part. The message you see here is the message your users see. Read the verbose output from top to bottom. You will see the handshake, the certificate subject, and the validity line. If the clock is wrong, the checker says so right there. Try the same check from a second machine. If your laptop accepts the certificate and the server rejects it, the server clock is your prime suspect. Confirm your suspicion with facts, not feelings. The local time and the certificate dates should line up, and the sync flag should read yes before you call the certificate fine. A wrong clock is not only a certificate story. Token based logins check expiry times, and a server that thinks it is in the future rejects freshly issued tokens. Kerberos is stricter still. It allows only a few minutes of skew between machines, so one drifted domain member can fail logins with a confusing message. Think of a bouncer with a guest list. Each service checks the timestamp on a ticket against its own clock. When those clocks disagree, valid tickets get turned away at the door. Logs are the sneaky one. If timestamps jump around, correlating an incident across three servers becomes guesswork, and guesswork makes outages last longer. Scheduled jobs and backups fire at the wrong hour. The job ran fine, it just ran at a time you did not expect, and nobody checks the clock first. Time is a shared dependency across your whole stack. One wrong server can look like a dozen unrelated bugs, and that is what makes it so expensive. If you run a fleet, check every host the same way. A short loop over your hosts shows which machine is drifting before your users find it. Quick recap. Certificate not yet valid usually means the checking machine thinks it is earlier than the start date. That machine is often the server with a wrong clock. Run the status command. Confirm system clock synchronized is yes. If it is no, fix time sync first. Only then look at the certificate, the chain, and the load balancer. Make this your first step in every HTTPS debugging session. It takes a minute, and it has saved more Friday afternoons than any clever trick I know. Drop CLOCK in the comments and I will send you the one page timedatectl checklist. The pinned post has the full cheat sheet. Follow Networks Simplified for networking explained in plain English."</div>
+    
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@networks.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/networks.simplified/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
