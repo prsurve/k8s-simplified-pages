@@ -1,0 +1,325 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>My senior asked 'what will this change?' before I hit apply. I had no answer. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">career</div>
+    <h1>My senior asked 'what will this change?' before I hit apply. I had no answer.</h1>
+    <div class="caption">My senior asked 'what will this change?' and I froze with my finger on enter.
+
+That was the day I learned kubectl diff. It compares your YAML with what is actually running in the cluster and changes nothing. On a shared cluster, it caught a copy-paste mistake that would have cut my replicas from 5 to 1.
+
+Takeaway: before every kubectl apply, run the diff and be able to say exactly what will change.
+
+Save this for your next deploy. Comment 'DIFF' and I'll send my pre-apply checklist. What's the scariest thing you almost applied to a cluster?
+
+—
+@k8s.simplified · Kubernetes, explained like a human.
+
+"My senior looked at my screen and asked, what will this change? I had my finger on enter. And I had no answer. I was three months into the job. I had edited one deployment file on a shared cluster. I was sure it was a one line change. I was not sure at all. He said, run kubectl diff first. It asks the cluster to compare your file with what is live right now. It changes nothing. It only shows you. And there it was. The image tag changed, fine. But the replicas went from five to one. I had copied that file from staging. On a shared cluster, I was about to cut live traffic to a fifth of its pods. Reading it is simple. Lines starting with a minus are what is live now. Lines starting with a plus are what your file will put there. Just read the pairs. Bonus for later. When there are differences, the command exits with code one. When there are none, it exits with zero. That makes it easy to use in a pipeline check. I fixed the replica count, ran diff again, and only then applied. When he asked again, I finally had an answer. The image tag changes, and nothing else. The rule is short. Diff before you apply. Comment the word DIFF and I will send you my pre-apply checklist. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>DIFF</h2><div class="guide"><p>Every engineer eventually faces the moment where their finger is hovering over the Enter key, completely uncertain of what <code>kubectl apply</code> will actually do to a running cluster. By the end of this guide, you will know how to use <code>kubectl diff</code> to inspect every planned modification before it touches your cluster, interpret the output with confidence, and automate the check in CI/CD pipelines. Mastering this simple verification step will protect your production environments from accidental downtime and make you a far more reliable engineer.</p>
+<h3>Step 1: Set up a baseline deployment</h3>
+<p>First, create a dedicated namespace and launch a baseline deployment with five replicas running <code>nginx:1.26</code>. This simulates a healthy production workload running in your cluster that we will later inspect and modify.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl create deployment web --image=nginx:1.26 --replicas=5 -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created
+deployment.apps/web created</code></pre>
+<h3>Step 2: Create a modified local manifest</h3>
+<p>Write a local manifest named <code>web-deploy.yaml</code> that contains an intended image bump to <code>nginx:1.27</code>, but also introduces an accidental copy-paste error by setting <code>replicas</code> to <code>1</code>. This mimics the classic scenario where a manifest copied from a local or staging environment threatens to shrink production capacity.</p>
+<pre data-lang="yaml"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.27</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>web-deploy.yaml written to disk</code></pre>
+<h3>Step 3: Run kubectl diff against the cluster</h3>
+<p>Run <code>kubectl diff</code> using your local file to compare the proposed state against the live resource managed by the Kubernetes API server. The command sends your local manifest to the API server as a server-side dry-run request, pulls the real current state, and prints a standard unified diff without changing a single running pod.</p>
+<pre data-lang="bash"><code>kubectl diff -f web-deploy.yaml</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="diff"><code>diff -u -N /tmp/LIVE-312984128/apps.v1.Deployment.demo.web /tmp/MERGED-981273912/apps.v1.Deployment.demo.web
+--- /tmp/LIVE-312984128/apps.v1.Deployment.demo.web   2026-03-30 10:15:02.000000000 +0000
++++ /tmp/MERGED-981273912/apps.v1.Deployment.demo.web 2026-03-30 10:15:02.000000000 +0000
+@@ -6,7 +6,7 @@
+   name: web
+   namespace: demo
+ spec:
+-  replicas: 5
++  replicas: 1
+   selector:
+     matchLabels:
+       app: web
+@@ -16,7 +16,7 @@
+     spec:
+       containers:
+       - image: nginx:1.26
++      - image: nginx:1.27
+         name: nginx</code></pre>
+<h3>Step 4: Check the exit code for pipeline automation</h3>
+<p>Check the exit code returned by <code>kubectl diff</code> immediately after running the command using <code>$?</code>. The command exits with <code>1</code> when differences are detected, <code>0</code> when the local file perfectly matches the cluster state, and <code>&gt;1</code> if an error occurred.</p>
+<pre data-lang="bash"><code>kubectl diff -f web-deploy.yaml
+echo "Exit code: $?"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>Exit code: 1</code></pre>
+<h3>Step 5: Fix the manifest and verify the clean state</h3>
+<p>Edit <code>web-deploy.yaml</code> to restore <code>replicas: 5</code> so only the image update remains, then rerun the diff to confirm the replica drop is gone before applying the change. Once applied, run <code>kubectl diff</code> a final time to verify that zero differences exist between your manifest and the live cluster.</p>
+<pre data-lang="bash"><code>sed -i 's/replicas: 1/replicas: 5/' web-deploy.yaml
+kubectl diff -f web-deploy.yaml
+kubectl apply -f web-deploy.yaml
+kubectl diff -f web-deploy.yaml
+echo "Exit code: $?"</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>deployment.apps/web configured
+Exit code: 0</code></pre>
+<h3>Why this matters</h3>
+<p>A basic <code>kubectl apply</code> is declarative, but it is blind to human error until the API server accepts the write. If your manifest omits environment variables, lowers memory requests, or mistakenly resets replica counts, applying it immediately disrupts active workloads.</p>
+<p>Running <code>kubectl diff</code> sends an admission dry-run directly to the API server. This means mutating webhooks, default field initializers, and schema validations are fully calculated before you inspect the output. You see the true calculated difference instead of guessing how the API will merge your changes.</p>
+<p>Developing this habit transforms your workflow from reckless execution to controlled engineering. When your lead asks what a change will do, you can answer with line-by-line certainty.</p>
+<h3>Common mistakes</h3>
+<ul><li>Relying on <code>--dry-run=client</code> instead of diff: The command <code>kubectl apply --dry-run=client</code> only validates local YAML syntax and does not compare your file to live cluster state. Fix: Always use <code>kubectl diff</code> or <code>kubectl apply --server-side --dry-run=server</code> to catch drift against live objects.</li><li>Misreading the diff polarity: Confusing lines beginning with <code>+</code> and <code>-</code>. Lines starting with <code>-</code> represent what currently exists in the live cluster, while lines starting with <code>+</code> represent what your local file will introduce. Fix: Read them in pairs as "replacing minus with plus."</li><li>Treating exit code 1 as a script failure: In continuous integration scripts, bash options like <code>set -e</code> abort immediately because <code>kubectl diff</code> exits with code 1 when differences exist. Fix: Catch the exit code explicitly and treat code 1 as a detected difference rather than a broken command.</li><li>Ignoring noisy managed fields: Kubernetes server-side apply metadata can sometimes clutter terminal diff output on older kubectl versions. Fix: Set the environment variable <code>KUBECTL_EXTERNAL_DIFF="diff -u"</code> or upgrade kubectl to a modern release where managed fields are automatically stripped from diff outputs.</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Stand up your target workloads and maintain clean manifests in local version control.</li><li>Draft your intended manifest updates locally, including container tags, configuration flags, or replica values.</li><li>Run <code>kubectl diff -f &lt;manifest.yaml&gt;</code> to evaluate the live server merge without modifying running pods.</li><li>Verify the unified diff output to ensure only intended lines are flagged with <code>+</code> and <code>-</code>.</li><li>Integrate the diff exit codes into your deployment pipelines to automate change detection before applying.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
