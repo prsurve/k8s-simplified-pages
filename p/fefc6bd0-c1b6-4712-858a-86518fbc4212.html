@@ -1,0 +1,307 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Stop waiting for a cloud account. Your laptop can run a real Kubernetes cluster today, and it starts with one command. — k8s.simplified</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "66af49ec83cf460a8d25e775241ca0b6"}'></script> <!-- notsecret: public Cloudflare Web Analytics site token, not a credential -->
+<!-- End Cloudflare Web Analytics -->
+<style>
+  /*
+   * Public, unlisted per-post article page -- see
+   * automation/src/publish/knowledgeBase.ts. Deliberately has no nav, no
+   * "more posts" links, no index: each page is only ever reached via a
+   * direct link (its URL is the post's UUID), by design, so a visitor
+   * can't browse into other topics' content. MANUAL SYNC NOTE: same as
+   * render-templates/slide.html -- if the interactive tools' locked design
+   * system changes, this file must be updated by hand to match.
+   */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0D1117;
+    color: #E6EDF3;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6E7681;
+    font-size: 15px;
+    margin-bottom: 48px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    background: #326CE5;
+    flex: none;
+  }
+  .page.mark-cursor .accent { display: none; }
+  .page.mark-cursor .brand .dot { width: 10px; height: 18px; }
+  .accent {
+    width: 56px;
+    height: 6px;
+    background: #326CE5;
+    margin-bottom: 24px;
+  }
+  .kicker {
+    font-size: 16px;
+    color: #85B7EB;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    margin: 0 0 32px;
+  }
+  .caption {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    white-space: pre-line;
+    margin-bottom: 48px;
+  }
+  .reply {
+    border-top: 1px solid #21262D;
+    padding-top: 32px;
+    margin-top: 32px;
+  }
+  .reply h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #85B7EB;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  .guide p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #E6EDF3;
+    margin: 0 0 18px;
+  }
+  .guide h3 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFFFFF;
+    margin: 40px 0 14px;
+    padding-left: 14px;
+    border-left: 4px solid #326CE5;
+  }
+  .guide ul, .guide ol {
+    margin: 0 0 22px;
+    padding-left: 26px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: #85B7EB; }
+  .guide strong { color: #FFFFFF; font-weight: 700; }
+  .guide code {
+    background: #161B22;
+    color: #85B7EB;
+    padding: 2px 6px;
+    font-size: 0.92em;
+  }
+  .guide pre {
+    background: #161B22;
+    border: 1px solid #21262D;
+    border-left: 3px solid #326CE5;
+    padding: 16px 18px;
+    margin: 0 0 22px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .guide pre code {
+    background: none;
+    padding: 0;
+    color: #E6EDF3;
+    font-size: inherit;
+  }
+  .guide p.label {
+    font-size: 13px;
+    color: #6E7681;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: -8px 0 8px;
+  }
+  .handle-wrap {
+    position: relative;
+    margin-top: 64px;
+  }
+  .handle-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: #6E7681;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle-btn:hover, .handle-btn[aria-expanded="true"] {
+    color: #85B7EB;
+  }
+  .handle-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: #161B22;
+    border: 1px solid #21262D;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Higher specificity than .handle-menu's own `display: flex` above --
+     without this, the [hidden] attribute's default UA display:none loses
+     to the class rule and the popup shows open on every page load. */
+  .handle-menu[hidden] {
+    display: none;
+  }
+  .handle-menu a {
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #E6EDF3;
+    text-decoration: none;
+  }
+  .handle-menu a:hover {
+    background: #21262D;
+    color: #85B7EB;
+  }
+</style>
+</head>
+<body>
+  <!--
+    Content is templated in by
+    automation/src/publish/knowledgeBase.ts's buildArticleHtml(), reusing
+    the double-curly-brace string-replace pattern from renderSlides.ts. Do
+    NOT write an actual placeholder token (open-brace open-brace NAME
+    close-brace close-brace) anywhere in this comment -- fillTemplate does
+    a blind replaceAll, so a placeholder mentioned here for documentation
+    gets substituted too, not just the real one below (bit us once: the
+    REPLIES fragment was tripled into this very comment).
+    Placeholders below: BRAND_LABEL, SOCIAL_LINKS, theme values (see render/brandTheme.ts),
+    TITLE, KICKER, CAPTION, REPLIES (a pre-built HTML
+    fragment, not plain text -- escaping happens at the call site before
+    assembly, not here), HANDLE.
+  -->
+  <div class="page mark-bar">
+    <div class="brand"><span class="dot"></span><span>k8s.simplified</span></div>
+    <div class="accent"></div>
+    <div class="kicker">practical</div>
+    <h1>Stop waiting for a cloud account. Your laptop can run a real Kubernetes cluster today, and it starts with one command.</h1>
+    <div class="caption">Stop waiting for a cloud account before you learn Kubernetes. You can build a Kubernetes cluster on your laptop with minikube, and the core step is one command.
+
+Most beginners wait for cloud access and lose weeks to it. A local cluster with minikube costs nothing, and it gives you a safe place to break things. Install minikube, run minikube start, and it builds a single node cluster on your machine and points kubectl at it.
+
+Takeaway: the cluster that is easiest to learn on is the one you can delete and rebuild in minutes.
+
+What would you try first on a cluster you cannot break?
+
+—
+@k8s.simplified · Kubernetes made simple
+
+"Stop waiting for a cloud account before you learn Kubernetes. Most beginners do exactly that, and they lose weeks to it. The bill is not the real blocker. The blocker is that setup looks scary, so you scroll instead of starting. So here is the contrarian move: build your first cluster on your own laptop, before you touch any cloud console. The tool for that job is minikube. It runs a small Kubernetes cluster on one machine, and it is free. By the end, you will be able to say this: install minikube, run minikube start, and it builds a local cluster and points kubectl at it. Why is a laptop enough? Because a cluster is a set of parts, and those parts can all live on one machine while you learn. In a company, those parts spread across many servers, so the cluster keeps working even when one server fails. For learning, that spread is wasted effort. You want the same parts, all in one place that you control. Every command you try on a local cluster is safe. Break it, delete it, and start again in minutes. That is why minikube is such a good first step, and why hands-on practice beats reading about clusters all week. So what is minikube, really? It is a tool that starts a Kubernetes cluster inside a container or a virtual machine. Think of that box as a stand-in server. Inside it, the cluster parts start up, just as they would on real servers. The cluster it creates has one node. A node is a machine that runs your work, and here that machine is the box. That single node does two jobs. It makes decisions, which is the control plane, and it also runs the work. In a real cluster, those two jobs usually sit on separate machines. Minikube keeps them together, which is fine for learning. Now check your machine before installing anything. You need at least two processor cores. You also want about two gigabytes of free memory, twenty gigabytes of free disk space, and a working internet connection. Next, you need a container or virtual machine manager. Docker is the easiest choice, so I will assume it is installed. You also need kubectl, the command line tool you use to talk to the cluster. Minikube does not replace it. I will show the Linux install. On macOS or Windows, use the installer for your system, and the start command stays the same. Step one: download the minikube program. It is a ready-to-run file, so there is nothing to compile. Step two: move that file into a folder your terminal searches, so you can call minikube by name from anywhere. Sudo may ask for your password, because that folder is protected. That is normal, so type it and carry on. Now confirm the install by asking minikube for its version. Now the main event. Run minikube start and let it do the work. First, minikube picks a driver, such as Docker. Then it creates a container that acts as your machine. Inside that container, it downloads the Kubernetes images, which are the packaged pieces of the cluster. Then the control plane components start one by one, like lights switching on across a building. Next, the node finishes setting up and becomes ready, so it can run work. Minikube also writes the connection details onto your machine, so kubectl knows where the cluster is without you typing an address. The first run takes a few minutes, since it downloads a lot. When you see the Done message, the cluster is ready. Now the second half of the sentence: kubectl is connected. Let us prove it with a simple command. Look for a server version as well as a client version. The client is your side, and the server is the cluster's side. When you run kubectl, your request leaves the terminal and travels to the front door of the cluster. That front door is on your own machine. The address points at your laptop, not at a cloud provider. You never typed that address. Minikube set it up when the cluster started, and kubectl found it automatically. Common stumble one: not enough memory. Close heavy apps, because minikube wants about two gigabytes free. Common stumble two: Docker is not running. Start Docker first, then run minikube start again. Common stumble three: the program is not on your path, or sudo was skipped. Run minikube version from any folder to check. Starting over is safe. Run minikube delete, and the cluster is removed while your real files stay untouched. Now run minikube start again, and you get a brand new cluster built from scratch. The cluster is replaced, not repaired. That is the point: resetting is cheap while you are learning. Let us recap the answer. Install minikube, run minikube start, and you get a local cluster. That cluster is one node, acting as both the control plane and the worker, on your own machine. Minikube start also configures kubectl, so your commands go straight to that cluster. Keep it running for the next part. Comment 'CLUSTER' below and I will send you the install steps for your system. Follow K8s Simplified for a new Kubernetes lesson every day."</div>
+    <section class="reply"><h2>CLUSTER</h2><div class="guide"><p>By the end of this guide, you will have a real, single-node Kubernetes cluster running locally on your laptop using <strong>minikube</strong>, with <code>kubectl</code> fully configured to talk to it. You will also deploy a test application to prove the cluster handles actual workloads. This gives you a zero-cost sandbox where you can learn, break configurations, and rebuild in minutes without waiting for cloud access.</p>
+<h3>Why this matters</h3>
+<p>Waiting for cloud permissions or fearing an unexpected AWS bill stops most engineers from ever starting with Kubernetes. Production clusters spread the control plane and worker nodes across dozens of servers for high availability, but the underlying API and architecture are identical on a single machine. Running a local cluster with minikube lets you master the exact same commands and manifests on your laptop with zero risk.</p>
+<h3>Step 1: Install minikube and kubectl</h3>
+<p>Download the standalone minikube and kubectl binaries and move them into your system path so you can run them from any directory. You need Docker already installed and running on your machine to act as the driver.</p>
+<pre data-lang="bash"><code>curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+sudo install minikube-linux-amd64 /usr/local/bin/minikube
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+minikube version</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>minikube version: v1.34.0
+commit: 210b148df93a80eb872ecbeb7e35281b3c582c61</code></pre>
+<h3>Step 2: Start your local cluster</h3>
+<p>Run <code>minikube start</code> using the Docker driver to create a container that acts as your Kubernetes node, spins up the control plane, and writes connection details directly into your <code>~/.kube/config</code>.</p>
+<pre data-lang="bash"><code>minikube start --driver=docker</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>* minikube v1.34.0 on Ubuntu 22.04
+* Using the docker driver based on user configuration
+* Starting control plane node minikube in cluster minikube
+* Pulling base image ...
+* Creating docker container (CPUs=2, Memory=2200MB) ...
+* Preparing Kubernetes v1.31.0 on Docker 27.2.0 ...
+* Generating certificates and keys ...
+* Booting up control plane ...
+* Configuring RBAC rules ...
+* Verifying Kubernetes components...
+  - Using image gcr.io/k8s-minikube/kicbase:v0.0.45
+* Enabled addons: storage-provisioner, default-storageclass
+* Done! kubectl is now configured to use "minikube" cluster and "default" namespace by default</code></pre>
+<h3>Step 3: Verify the cluster connection</h3>
+<p>Confirm that <code>kubectl</code> can communicate with the cluster's API server by checking the cluster version and verifying the node status. Both client and server versions must return successfully.</p>
+<pre data-lang="bash"><code>kubectl get nodes</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>NAME       STATUS   ROLES           AGE   VERSION
+minikube   Ready    control-plane   85s   v1.31.0</code></pre>
+<h3>Step 4: Deploy a workload</h3>
+<p>Deploy an NGINX web server to verify that the scheduler places work on your node and the container runtime pulls the image properly. Create a dedicated namespace named <code>demo</code> and deploy an app named <code>web</code>.</p>
+<pre data-lang="bash"><code>kubectl create namespace demo
+kubectl create deployment web --image=nginx:1.27 -n demo
+kubectl get pods -n demo</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>namespace/demo created
+deployment.apps/web created
+NAME                   READY   STATUS    RESTARTS   AGE
+web-78dcf49b6b-k8x2q   1/1     Running   0          14s</code></pre>
+<h3>Step 5: Clean up and reset</h3>
+<p>When you are finished practicing or if you break a cluster setting, delete the minikube instance entirely to free your system resources. Running start again later creates a clean, factory-fresh cluster.</p>
+<pre data-lang="bash"><code>minikube delete</code></pre>
+<p class="label">Expected output</p>
+<pre data-lang="text"><code>* Deleting "minikube" in docker ...
+* Deleting container "minikube" ...
+* Removing /home/user/.minikube/machines/minikube ...
+* Removed all traces of the "minikube" cluster.</code></pre>
+<h3>Common mistakes</h3>
+<ul><li>Docker daemon is not running: The command <code>minikube start</code> fails immediately with an error saying <code>Cannot connect to the Docker daemon</code>. Fix this by starting the Docker Desktop app or running <code>sudo systemctl start docker</code> before running minikube.</li><li>Low system resources: Minikube fails during node provisioning with out-of-memory errors or CPU starvation. Ensure your machine has at least 2 CPU cores and at least 2 GB of free RAM available by closing heavy applications.</li><li>Missing binary permissions: Running <code>minikube</code> or <code>kubectl</code> returns a <code>command not found</code> or <code>permission denied</code> error. Ensure you moved the binaries to <code>/usr/local/bin</code> using <code>sudo install</code> with execute flags set (<code>chmod +x</code>).</li></ul>
+<h3>Quick recap</h3>
+<ol><li>Download and install the <code>minikube</code> and <code>kubectl</code> binaries to your system path.</li><li>Run <code>minikube start --driver=docker</code> to create your single-node cluster.</li><li>Validate your API connection and node readiness using <code>kubectl get nodes</code>.</li><li>Deploy the <code>web</code> workload in the <code>demo</code> namespace to verify pod scheduling.</li><li>Tear down the environment using <code>minikube delete</code> whenever you need a clean slate.</li></ol></div></section>
+    <div class="handle-wrap">
+      <button class="handle-btn" id="handle-btn" type="button" aria-haspopup="true" aria-expanded="false">@k8s.simplified</button>
+      <div class="handle-menu" id="handle-menu" hidden>
+        <a href="https://www.instagram.com/k8s.simplified/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/k8s.simplified" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.youtube.com/@k8s.simplified" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('handle-btn');
+      var menu = document.getElementById('handle-menu');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', function () {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    })();
+  </script>
+</body>
+</html>
